@@ -766,7 +766,7 @@ void Sound::update()
 				((SoundSpec*)this->componentSpec)->loop,
 				this->tickStep, 
 				this->targetTimerResolutionFactor,
-				_soundGroups[((SoundSpec*)this->componentSpec)->soundGroup],
+				_soundGroups[((SoundSpec*)this->componentSpec)->soundGroup] && this->unmute,
 				__FIX7_9_EXT_TO_I(leftVolumeReduction), 
 				__FIX7_9_EXT_TO_I(rightVolumeReduction), 
 				volumeReduction, 
