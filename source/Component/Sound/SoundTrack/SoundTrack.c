@@ -261,9 +261,9 @@ void SoundTrack::computeLength()
 
 	while(kSoundTrackEventEnd != this->soundTrackSpec->trackKeyframes[keyframe].events)
 	{
-		keyframe++;
 		this->samples++;
 		this->ticks += this->soundTrackSpec->trackKeyframes[keyframe].tick;
+		keyframe++;
 	}
 
 	this->ticks += this->soundTrackSpec->trackKeyframes[keyframe].tick;
