@@ -134,8 +134,8 @@ class Sound : Component
 	/// Tick step per timer interrupt
 	fix7_9_ext tickStep;
 
-	/// Elapsed ticks in the previous update
-	uint32 previouslyElapsedTicks;
+	/// Microseconds accumulated towards the next fade step
+	uint32 fadeElapsedUS;
 
 	/// Total elapsed ticks since the track started to play
 	fix7_9_ext totalElapsedTicks;

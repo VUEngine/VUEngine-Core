@@ -154,7 +154,7 @@ void Sound::constructor(Entity owner, const SoundSpec* soundSpec)
 
 	this->state = kSoundOff;
 	this->speed = __I_TO_FIX7_9_EXT(1);
-	this->previouslyElapsedTicks = 0;
+	this->fadeElapsedUS = 0;
     this->totalElapsedTicks = 0;
 	this->totalPlaybackMilliseconds = 0;
 	this->autoReleaseOnFinish = false;
@@ -259,7 +259,7 @@ void Sound::fastForward(uint32 elapsedTicks)
 	this->targetTimerResolutionFactor = Sound::computeTimerResolutionFactor(this);
 	this->tickStep = __FIX7_9_EXT_MULT(this->speed, this->targetTimerResolutionFactor);
 
-	this->previouslyElapsedTicks = 0;
+	this->fadeElapsedUS = 0;
     this->totalElapsedTicks = 0;
 
 	while(this->totalElapsedTicks < __I_TO_FIX7_9_EXT(elapsedTicks))
@@ -340,7 +340,7 @@ void Sound::play(uint32 playbackType)
 
 			if(!wasPaused)
 			{
-				this->previouslyElapsedTicks = 0;
+				this->fadeElapsedUS = 0;
 			}
 
 			break;
@@ -508,7 +508,7 @@ void Sound::rewind()
 		return;
 	}
 
-	this->previouslyElapsedTicks = 0;
+	this->fadeElapsedUS = 0;
     this->totalElapsedTicks = 0;
 
 	for(VirtualNode node = this->soundTracks->head; NULL != node; node = node->next)
@@ -963,12 +963,14 @@ void Sound::configureTracks()
 __attribute__((noinline)) 
 void Sound::updateVolumeReduction()
 {
-	uint32 elapsedMilliseconds = 
-		((SoundSpec*)this->componentSpec)->targetTimerResolutionUS * (__FIX7_9_TO_I(this->mainSoundTrack->elapsedTicks) 
-		- this->previouslyElapsedTicks) / __MICROSECONDS_PER_MILLISECOND;
+	this->fadeElapsedUS += Timer::getMicrosecondsPerInterrupt();
 
-	if(VUEngine::getGameFrameDuration() <= elapsedMilliseconds)
+	uint32 fadeStepUS = VUEngine::getGameFrameDuration() * __MICROSECONDS_PER_MILLISECOND;
+
+	if(fadeStepUS <= this->fadeElapsedUS)
 	{
+		this->fadeElapsedUS -= fadeStepUS;
+
 		switch(this->playbackType)
 		{
 			case kSoundPlaybackFadeIn:
@@ -1013,8 +1015,6 @@ void Sound::updateVolumeReduction()
 				break;
 			}
 		}
-
-		this->previouslyElapsedTicks = this->mainSoundTrack->elapsedTicks;
 	}
 }
 
@@ -1032,7 +1032,7 @@ void Sound::loop()
 		return;
 	}
 
-	this->previouslyElapsedTicks = 0;
+	this->fadeElapsedUS = 0;
     this->totalElapsedTicks = 0;
 
 	for(VirtualNode node = this->soundTracks->head; NULL != node; node = node->next)
