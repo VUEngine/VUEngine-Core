@@ -143,11 +143,13 @@ abstract class SoundTrack : Object
 	/// @param rightVolumeReduction: Volume reduction to apply to the right speaker's volume
 	/// @param volumeReduction: Volume reduction used for fade effects
 	/// @param frequencyDelta: Added to the frequency registers
+	/// @param priority: Overrides the track's spec.
 	/// @return True if the playback is complete; false otherwise
 	bool update
 	(
 		bool loop, fix7_9_ext tickStep, fix7_9_ext targetTimerResolutionFactor, uint8 maximumVolume, 
-		uint8 leftVolumeReduction, uint8 rightVolumeReduction, uint8 volumeReduction, uint16 frequencyDelta
+		uint8 leftVolumeReduction, uint8 rightVolumeReduction, uint8 volumeReduction, uint16 frequencyDelta, 
+		int8 priority
 	);
 
 	/// Retrieve the sound track's total ticks.
@@ -184,12 +186,13 @@ abstract class SoundTrack : Object
 	/// @param leftVolumeReduction: Volume reduction to apply to the left speaker's volume
 	/// @param rightVolumeReduction: Volume reduction to apply to the right speaker's volume
 	/// @param volumeReduction: Volume reduction used for fade effects
-	/// @param frequencyDelta: added to the frequency registers
+	/// @param frequencyDelta: Added to the frequency registers
+	/// @param priority: Overrides the track's spec.
 	/// @return True if the playback is complete; false otherwise
 	virtual void sendSoundRequest
 	(
 		fix7_9_ext targetTimerResolutionFactor, uint8 maximumVolume, uint8 leftVolumeReduction,
-		uint8 rightVolumeReduction, uint8 volumeReduction, uint16 frequencyDelta
+		uint8 rightVolumeReduction, uint8 volumeReduction, uint16 frequencyDelta, int8 priority
 	);
 }
 

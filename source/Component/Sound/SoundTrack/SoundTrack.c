@@ -79,7 +79,8 @@ fix7_9_ext SoundTrack::loop()
 bool SoundTrack::update
 (
 	bool loop, fix7_9_ext tickStep, fix7_9_ext targetTimerResolutionFactor, uint8 maximumVolume, 
-	uint8 leftVolumeReduction, uint8 rightVolumeReduction, uint8 volumeReduction, uint16 frequencyDelta
+	uint8 leftVolumeReduction, uint8 rightVolumeReduction, uint8 volumeReduction, uint16 frequencyDelta,
+	int8 priority
 )
 {
 	if(this->finished)
@@ -122,7 +123,7 @@ bool SoundTrack::update
 			SoundTrack::sendSoundRequest
 			(
 				this, targetTimerResolutionFactor, maximumVolume, leftVolumeReduction, 
-				rightVolumeReduction, volumeReduction, frequencyDelta
+				rightVolumeReduction, volumeReduction, frequencyDelta, priority
 			);
 		}
 
@@ -207,7 +208,8 @@ void SoundTrack::sendSoundRequest
 (
 	fix7_9_ext targetTimerResolutionFactor __attribute__((unused)), uint8 maximumVolume __attribute__((unused)),
 	uint8 leftVolumeReduction __attribute__((unused)), uint8 rightVolumeReduction __attribute__((unused)),
-	uint8 volumeReduction __attribute__((unused)), uint16 frequencyDelta __attribute__((unused))
+	uint8 volumeReduction __attribute__((unused)), uint16 frequencyDelta __attribute__((unused)),
+	int8 priority __attribute__((unused))
 )
 {}
 

@@ -278,6 +278,7 @@ void Sound::fastForward(uint32 elapsedTicks)
 				0, 
 				0, 
 				0, 
+				0,
 				0
 			);
 		}
@@ -770,7 +771,8 @@ void Sound::update()
 				__FIX7_9_EXT_TO_I(leftVolumeReduction), 
 				__FIX7_9_EXT_TO_I(rightVolumeReduction), 
 				volumeReduction, 
-				this->frequencyDelta
+				this->frequencyDelta,
+				(kSoundPlaybackFadeOut == this->playbackType || kSoundPlaybackFadeOutAndRelease == this->playbackType) ? 0 : -1
 			) && finished;
 	}
 
