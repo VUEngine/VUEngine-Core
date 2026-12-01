@@ -33,7 +33,7 @@ friend class VirtualList;
 
 #define __MIDI_CONVERTER_FREQUENCY_US			20
 #define __SOUND_TARGET_US_PER_TICK				__MIDI_CONVERTER_FREQUENCY_US
-#define __SOUND_FADE_INCREMENT					__F_TO_FIX7_9(0.08f)
+#define __SOUND_FADE_INCREMENT					__F_TO_FIX7_9(0.1f)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' ATTRIBUTES
@@ -964,7 +964,7 @@ __attribute__((noinline))
 void Sound::updateVolumeReduction()
 {
 	uint32 elapsedMilliseconds = 
-		((SoundSpec*)this->componentSpec)->targetTimerResolutionUS * (this->mainSoundTrack->elapsedTicks 
+		((SoundSpec*)this->componentSpec)->targetTimerResolutionUS * (__FIX7_9_TO_I(this->mainSoundTrack->elapsedTicks) 
 		- this->previouslyElapsedTicks) / __MICROSECONDS_PER_MILLISECOND;
 
 	if(VUEngine::getGameFrameDuration() <= elapsedMilliseconds)
