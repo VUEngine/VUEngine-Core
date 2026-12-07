@@ -240,6 +240,14 @@ class Body : Component
 	/// @param force: Force to be applied
 	uint8 applyForce(const Vector3D* force);
 
+	/// Put the body in accelerated movement on the provided axises so gravity acts on them.
+	/// Gravity itself is not added as a force; the movement update applies the cached gravity.
+	/// @param axises: Axises on which gravity must start to act
+	void applyGravity(uint16 axises);
+
+	/// Recompute the cached gravity from the world's gravity and the axises subject to it.
+	void refreshGravity();
+
 	/// Make the body to bounce on the profixed plane according to the provided friction and bounciness.
 	/// @param bounceReferent: Referent of the normal to the plane on which the body has to bounce
 	/// @param bouncingPlaneNormal: Normal of the plane on which the body has to bounce

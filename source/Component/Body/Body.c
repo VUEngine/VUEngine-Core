@@ -193,8 +193,7 @@ void Body::constructor(Entity owner, const BodySpec* bodySpec)
 	
 	this->movesIndependentlyOnEachAxis = 0 != this->maximumVelocity.x || 0 != this->maximumVelocity.y || 0 != this->maximumVelocity.z;
 
-	this->gravity = Body::getGravity(this);
-
+	Body::refreshGravity(this);
 	Body::setFrictionCoefficient(this, bodySpec->frictionCoefficient);
 	Body::computeFrictionForceMagnitude(this, _frictionCoefficient);
 }
@@ -247,7 +246,7 @@ void Body::reset()
 	this->externalForce		= Vector3D::zero();
 	this->friction 			= Vector3D::zero();
 	this->totalNormal		= Vector3D::zero();
-	this->gravity 			= Body::getGravity(this);
+	Body::refreshGravity(this);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -385,6 +384,32 @@ uint8 Body::applyForce(const Vector3D* force)
 	}
 
 	return axisOfExternalForce;
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void Body::applyGravity(uint16 axises)
+{
+	if(__NO_AXIS == axises)
+	{
+		return;
+	}
+
+	Body::clearNormalOnAxis(this, axises);
+	Body::setMovementType(this, __ACCELERATED_MOVEMENT, axises);
+	Body::awake(this, axises);
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void Body::refreshGravity()
+{
+	this->gravity = (Vector3D)
+	{
+		__X_AXIS & this->axisSubjectToGravity ? _gravity.x : 0,
+		__Y_AXIS & this->axisSubjectToGravity ? _gravity.y : 0,
+		__Z_AXIS & this->axisSubjectToGravity ? _gravity.z : 0,
+	};
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -635,7 +660,7 @@ void Body::setAxisSubjectToGravity(uint16 axisSubjectToGravity)
 {
 	this->axisSubjectToGravity = axisSubjectToGravity;
 
-	this->gravity = Body::getGravity(this);
+	Body::refreshGravity(this);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -1549,14 +1574,7 @@ void Body::computeTotalFrictionCoefficient()
 
 Vector3D Body::getGravity()
 {
-	Vector3D gravity = _gravity;
-	
-	return (Vector3D)
-	{
-		__X_AXIS & this->axisSubjectToGravity ? gravity.x : 0,
-		__Y_AXIS & this->axisSubjectToGravity ? gravity.y : 0,
-		__Z_AXIS & this->axisSubjectToGravity ? gravity.z : 0,
-	};
+	return this->gravity;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

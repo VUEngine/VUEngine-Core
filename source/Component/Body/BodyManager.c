@@ -42,6 +42,7 @@ void BodyManager::constructor()
 	this->gravity.x = 0;
 	this->gravity.y = 0;
 	this->gravity.z = 0;
+	this->axisesWithGravity = __NO_AXIS;
 
 	this->remainingSkipCycles = 0;
 	this->skipCycles = 0;
@@ -152,35 +153,19 @@ void BodyManager::update()
 			continue;
 		}
 
-		if(__NO_AXIS != body->axisSubjectToGravity && Entity::isSubjectToGravity(body->owner, this->gravity))
+		if
+		(
+			__NO_AXIS != (body->axisSubjectToGravity & this->axisesWithGravity)
+			&&
+			Entity::isSubjectToGravity(body->owner, this->gravity)
+		)
 		{
-			// Check if necessary to apply gravity
-			uint16 movingState = Body::getMovementOnAllAxis(body);
-
+			// Put the axises at rest in accelerated movement so the body's cached gravity acts on them.
+			// Gravity must not be added as a force too, or it would be applied twice on that cycle.
 			uint16 gravitySensibleAxis =
-				body->axisSubjectToGravity
-				&
-				(
-					(__X_AXIS & ~(__X_AXIS & movingState)) 
-					| 
-					(__Y_AXIS & ~(__Y_AXIS & movingState)) 
-					|
-					(__Z_AXIS & ~(__Z_AXIS & movingState))
-				);
+				body->axisSubjectToGravity & this->axisesWithGravity & ~Body::getMovementOnAllAxis(body);
 
-			if(__NO_AXIS != gravitySensibleAxis)
-			{
-				fixed_t mass = Body::getMass(body);
-
-				Vector3D force =
-				{
-					__X_AXIS & gravitySensibleAxis ? __FIXED_MULT(this->gravity.x, mass) : 0,
-					__Y_AXIS & gravitySensibleAxis ? __FIXED_MULT(this->gravity.y, mass) : 0,
-					__Z_AXIS & gravitySensibleAxis ? __FIXED_MULT(this->gravity.z, mass) : 0,
-				};
-
-				Body::applyForce(body, &force);
-			}
+			Body::applyGravity(body, gravitySensibleAxis);
 		}
 
 		Body::update(body, this->cycle, __PHYSICS_TIME_ELAPSED_STEP);
@@ -235,7 +220,16 @@ void BodyManager::setGravity(Vector3D gravity)
 {
 	this->gravity = gravity;
 
+	this->axisesWithGravity =
+		(0 != gravity.x ? __X_AXIS : __NO_AXIS) | (0 != gravity.y ? __Y_AXIS : __NO_AXIS) | (0 != gravity.z ? __Z_AXIS : __NO_AXIS);
+
 	Body::setGlobalGravity(this->gravity);
+
+	// Bodies cache their gravity, so they must recompute it
+	for(VirtualNode node = this->components->head; NULL != node; node = node->next)
+	{
+		Body::refreshGravity(Body::safeCast(node->data));
+	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

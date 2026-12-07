@@ -50,6 +50,9 @@ class BodyManager : ComponentManager
 	/// Number of pending cycles to skip until the next physical simulation cycle
 	uint8 remainingSkipCycles;
 
+	/// Axises on which the world's gravity is not zero
+	uint16 axisesWithGravity;
+
 	/// @publicsection
 
 	/// Class' constructor
