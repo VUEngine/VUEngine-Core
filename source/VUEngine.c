@@ -188,7 +188,7 @@ static void VUEngine::setGameFrameRate(uint16 gameFrameRate)
 	}
 
 #ifdef __DEBUG
-	gameFrameRate = 12;
+//	gameFrameRate = 12;
 #endif
 
 	FrameRate::setTargetFPS(FrameRate::getInstance(), gameFrameRate);
@@ -574,12 +574,17 @@ void VUEngine::endGameFrame()
 	if(NULL != this->currentGameState && GameState::lockFrameRate(this->currentGameState))
 	{
 		//  Wait for the next game start
+		while(!VUEngine::hasGameFrameStarted());
+
+		// Mednafen doesn't like halting and it is still my way-to-go emulator despite its flaws because it is the snappier one
+		/*
 		while(!VUEngine::hasGameFrameStarted())
 		{
 #ifndef __SHIPPING
 			Hardware::halt();
 #endif
 		}
+		*/
 	}
 
 	FrameRate::update(FrameRate::getInstance());
