@@ -51,8 +51,13 @@ static uint8* MemoryPool::allocate(int32 numberOfBytes)
 #endif
 #endif
 
-	static uint16 pool = __MEMORY_POOLS >> 1;
+	// Pool of the last successful allocation, used as the starting point of the next search.
+	// Only updated on success, so it always remains a valid index.
+	static uint16 lastPool = __MEMORY_POOLS >> 1;
 
+	Hardware::suspendInterrupts();
+
+	uint16 pool = lastPool;
 	uint32 blockSize = memoryPool->poolSizes[pool][eBlockSize];
 
 	if(blockSize > (uint32)numberOfBytes)
@@ -63,8 +68,6 @@ static uint8* MemoryPool::allocate(int32 numberOfBytes)
 	{
 		pool++;
 	}
-
-	Hardware::suspendInterrupts();
 
 	while(0 != pool--)
 	{
@@ -173,7 +176,8 @@ static uint8* MemoryPool::allocate(int32 numberOfBytes)
 			*((uint16*)poolLocation + 1) = (uint16)pool;
 #endif
 			memoryPool->poolLastFreeBlock[pool] = poolLocation;
-			
+			lastPool = pool;
+
 			Hardware::resumeInterrupts();
 			return poolLocation;
 		}
@@ -209,25 +213,27 @@ static void MemoryPool::free(uint8* object)
 
 	NM_ASSERT(__SINGLETON_NOT_CONSTRUCTED != _singletonConstructed, "MemoryPool::free: no properly constructed yet");
 
-#ifndef __RELEASE
 	if(NULL == object)
 	{
 		return;
 	}
-#endif
 
-	int16 pool = *((uint16*)object + 1);
+	uint16 pool = *((uint16*)object + 1);
 
-	if(0 > pool)
+	if(__MEMORY_NO_POOL == pool)
 	{
-		// Calls to delete non dynamic singletons are intented to fall here.
+		// Static singletons don't live in the memory pool, so there is nothing to free.
 		return;
 	}
 
-	// Look for the registry in which the object is
-	NM_ASSERT(pool <= __MEMORY_POOLS , "MemoryPool::free: deleting something not allocated");
-
-	memoryPool->poolLastFreeBlock[pool] = object;
+	// The ASSERT macros are disabled in this file, so this check must be explicit
+	if(__MEMORY_POOLS <= pool)
+	{
+#ifndef __SHIPPING
+		Error::triggerException("MemoryPool::free: invalid pool", NULL);
+#endif
+		return;
+	}
 
 #ifdef __DEBUG
 	// Get the total objects in the pool
@@ -242,20 +248,22 @@ static void MemoryPool::free(uint8* object)
 		if(object == &memoryPool->poolLocation[pool][displacement])
 		{
 			// Free the block
-			*(uint32*)((uint32)object) = __MEMORY_FREE_BLOCK_FLAG;
-			
+			memoryPool->poolLastFreeBlock[pool] = object;
+			*(uint32*)object = __MEMORY_FREE_BLOCK_FLAG;
+
 			Hardware::resumeInterrupts();
 			return;
 		}
 	}
 
-	// Thrown exception
-	ASSERT(false, "MemoryPool::free: deleting something not allocated");
+	Hardware::resumeInterrupts();
 
-#endif
-
+	Error::triggerException("MemoryPool::free: deleting something not allocated", NULL);
+#else
 	// Set address as free
-	*(uint32*)((uint32)object) = __MEMORY_FREE_BLOCK_FLAG;
+	memoryPool->poolLastFreeBlock[pool] = object;
+	*(uint32*)object = __MEMORY_FREE_BLOCK_FLAG;
+#endif
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -407,12 +415,13 @@ void MemoryPool::reset()
 	// Initialize pool's sizes and pointers
 	__SET_MEMORY_POOL_ARRAYS
 
-	// Clear all memory pool entries
+	// Clear all memory pool entries (byte by byte: a word write at every byte offset would
+	// write 3 bytes past the end of each pool on CPUs that allow unaligned accesses)
 	for(pool = 0; pool < __MEMORY_POOLS; pool++)
 	{
 		for(i = 0; i < this->poolSizes[pool][ePoolSize]; i++)
 		{
-			*((uint32*)&this->poolLocation[pool][i]) = __MEMORY_FREE_BLOCK_FLAG;
+			this->poolLocation[pool][i] = __MEMORY_FREE_BLOCK_FLAG;
 		}
 	}
 }
@@ -432,7 +441,7 @@ void MemoryPool::cleanUp()
 			if(!*((uint32*)&this->poolLocation[pool][i]))
 			{
 				uint32 j = i;
-				for(; j < this->poolSizes[pool][eBlockSize]; j++)
+				for(; j < i + this->poolSizes[pool][eBlockSize]; j++)
 				{
 					this->poolLocation[pool][j] = 0;
 				}

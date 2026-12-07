@@ -133,8 +133,9 @@
 																																		\
 		/*  */																															\
 		ClassName instance = &_singletonWrapper ## ClassName.instance;																	\
+		/* low half: object flag, so delete calls the destructor; high half: no pool, so MemoryPool::free skips it */				\
 		_singletonWrapper ## ClassName.objectMemoryFootprint = 																			\
-			(__OBJECT_MEMORY_FOOT_PRINT << 16) | -1;																					\
+			((uint32)__MEMORY_NO_POOL << 16) | __OBJECT_MEMORY_FOOT_PRINT;																\
 																																		\
 		/* set the vtable pointer */																									\
 		instance->vTable = &ClassName ## _vTable;																						\

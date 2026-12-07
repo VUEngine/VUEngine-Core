@@ -49,7 +49,7 @@
 #endif
 
 /// Flag to mark a memory block as used by an object, as opposed to a simple struct
-#define __OBJECT_MEMORY_FOOT_PRINT		(uint16)(__MEMORY_USED_BLOCK_FLAG + sizeof(uint16) * 8)
+#define __OBJECT_MEMORY_FOOT_PRINT		(uint16)(__MEMORY_USED_BLOCK_FLAG - sizeof(uint16) * 8)
 
 /// Define the provided class' new method
 /// @param ClassName: Name of the class to define
@@ -135,7 +135,11 @@
 																																		\
 		Hardware_suspendInterrupts();																									\
 																																		\
-		if(__OBJECT_MEMORY_FOOT_PRINT == *(uint16*)((uint32)object - __DYNAMIC_STRUCT_PAD))												\
+		if(NULL == object)																												\
+		{																																\
+			NM_ASSERT(false, "Oop: deleting NULL");																						\
+		}																																\
+		else if(__OBJECT_MEMORY_FOOT_PRINT == *(uint16*)((uint32)object - __DYNAMIC_STRUCT_PAD))										\
 		{																																\
 			/* since the destructor is the first element in the virtual table */														\
 			ASSERT(object && *(uint32*)object, "Deleting null object");																	\
@@ -162,7 +166,10 @@
 																																		\
 		Hardware_suspendInterrupts();																							\
 																																		\
-		if(__OBJECT_MEMORY_FOOT_PRINT == *(uint16*)((uint32)object - __DYNAMIC_STRUCT_PAD))												\
+		if(NULL == object)																												\
+		{																																\
+		}																																\
+		else if(__OBJECT_MEMORY_FOOT_PRINT == *(uint16*)((uint32)object - __DYNAMIC_STRUCT_PAD))										\
 		{																																\
 			((((struct Object ## _vTable*)((*((void**)object))))->destructor))((Object)object);											\
 		}																																\

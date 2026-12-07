@@ -38,6 +38,9 @@ enum DefaulCollisionLayers
 #define __MEMORY_USED_BLOCK_FLAG				((uint16)0xFFFF)
 #define __MEMORY_FREE_BLOCK_FLAG				0x00000000
 
+// Pool index stored in the header of objects that don't live in the memory pool (static singletons)
+#define __MEMORY_NO_POOL						((uint16)0xFFFF)
+
 // Graphics
 #define __TRANSPARENCY_NONE						0
 #define __TRANSPARENCY_ODD						1
