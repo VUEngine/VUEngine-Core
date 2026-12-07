@@ -95,7 +95,7 @@ VirtualNode VirtualCircularList::find(const void* const data)
 
 		do
 		{
-			if(node->data == (void*)data)
+			if(node->data == data)
 			{
 				return node;
 			}
@@ -167,7 +167,7 @@ int32 VirtualCircularList::getDataIndex(const void* const data)
 
 		do
 		{
-			if(node->data == (void*)data)
+			if(node->data == data)
 			{
 				return position;
 			}
@@ -237,7 +237,7 @@ int32 VirtualCircularList::getCount()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualCircularList::pushFront(const void* const data)
+VirtualNode VirtualCircularList::pushFront(void* data)
 {
 	VirtualNode newNode = new VirtualNode(data);
 
@@ -270,7 +270,7 @@ VirtualNode VirtualCircularList::pushFront(const void* const data)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualCircularList::pushBack(const void* const data)
+VirtualNode VirtualCircularList::pushBack(void* data)
 {
 	VirtualNode newNode = new VirtualNode(data);
 
@@ -303,7 +303,7 @@ VirtualNode VirtualCircularList::pushBack(const void* const data)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualCircularList::insertAfter(VirtualNode node, const void* const data)
+VirtualNode VirtualCircularList::insertAfter(VirtualNode node, void* data)
 {
 	if(!VirtualCircularList::checkThatNodeIsPresent(this, node))
 	{
@@ -562,12 +562,10 @@ void VirtualCircularList::deleteData()
 
 			node = node->next;
 
-#ifndef __SHPPING
 			if(isDeleted(aux))
 			{
 				continue;
 			}
-#endif
 
 			delete aux;
 		}

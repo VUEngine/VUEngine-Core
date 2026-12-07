@@ -94,24 +94,24 @@ class VirtualCircularList : Object
 	/// Add a new node to the start of the list with the provided data.
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
-	VirtualNode pushFront(const void* const data);
+	VirtualNode pushFront(void* data);
 
 	/// Add a new node to the end of the list with the provided data.
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
-	VirtualNode pushBack(const void* const data);
+	VirtualNode pushBack(void* data);
 
 	/// Add a new node to the list with the provided data after the provided node.
 	/// @param node: Reference node
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
-	VirtualNode insertAfter(VirtualNode node, const void* const data);
+	VirtualNode insertAfter(VirtualNode node, void* data);
 
 	/// Add a new node to the list with the provided data before the provided node.
 	/// @param node: Reference node
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
-	VirtualNode insertBefore(VirtualNode node, const void* const data);
+	VirtualNode insertBefore(VirtualNode node, void* data);
 
 	/// Remove the first node of the list.
 	/// @return Pointer to the data hold by the removed node

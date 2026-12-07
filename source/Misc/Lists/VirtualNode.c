@@ -19,7 +19,7 @@
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void VirtualNode::constructor(const void* const data)
+void VirtualNode::constructor(void* data)
 {
 	// Always explicitly call the base's constructor 
 	Base::constructor();
@@ -27,7 +27,7 @@ void VirtualNode::constructor(const void* const data)
 	// Initialize members
 	this->next = NULL;
 	this->previous = NULL;
-	this->data = (void*)data;
+	this->data = data;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

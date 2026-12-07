@@ -104,7 +104,7 @@ abstract class Component : ListenerObject
 
 	/// Retrieve the spec pointer that defined how to initialized the component
 	/// @return Component spec pointer
-	ComponentSpec* getSpec();
+	const ComponentSpec* getSpec();
 
 	/// Set the components's owner.
 	/// @param owner: Entity to which the component attaches to

@@ -42,7 +42,7 @@ class VirtualNode : Object
 
 	/// Class' constructor
 	/// @param data: Pointer to the data hold by this node
-	void constructor(const void* const data);
+	void constructor(void* data);
 
 	/// Retrieve the pointer to the data.
 	/// @return Pointer to the data

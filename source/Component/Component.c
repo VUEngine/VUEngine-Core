@@ -69,7 +69,7 @@ void Component::destructor()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-ComponentSpec* Component::getSpec()
+const ComponentSpec* Component::getSpec()
 {
 	return (ComponentSpec*)this->componentSpec;
 }

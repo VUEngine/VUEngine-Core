@@ -91,7 +91,7 @@ VirtualNode VirtualList::find(const void* const data)
 {
 	VirtualNode node = this->head;
 	
-	for(; NULL != node && node->data != (void*)data; node = node->next);
+	for(; NULL != node && node->data != data; node = node->next);
 
 	return node;
 }
@@ -151,7 +151,7 @@ int32 VirtualList::getDataIndex(const void* const data)
 	VirtualNode node = this->head;
 	int32 position = 0;
 
-	for(; NULL != node && node->data != (void*)data; node = node->next, position++);
+	for(; NULL != node && node->data != data; node = node->next, position++);
 
 	return !node ? -1 : position;
 }
@@ -216,7 +216,7 @@ int32 VirtualList::getCount()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualList::pushFront(const void* const data)
+VirtualNode VirtualList::pushFront(void* data)
 {
 	NM_ASSERT(data, "VirtualList::pushFront: null data");
 
@@ -249,7 +249,7 @@ VirtualNode VirtualList::pushFront(const void* const data)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualList::pushBack(const void* const data)
+VirtualNode VirtualList::pushBack(void* data)
 {
 	NM_ASSERT(data, "VirtualList::pushBack: null data");
 
@@ -282,7 +282,7 @@ VirtualNode VirtualList::pushBack(const void* const data)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualList::insertAfter(VirtualNode node, const void* const data)
+VirtualNode VirtualList::insertAfter(VirtualNode node, void* data)
 {
 	if(!VirtualList::checkThatNodeIsPresent(this, node))
 	{
@@ -323,7 +323,7 @@ VirtualNode VirtualList::insertAfter(VirtualNode node, const void* const data)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-VirtualNode VirtualList::insertBefore(VirtualNode node, const void* const data)
+VirtualNode VirtualList::insertBefore(VirtualNode node, void* data)
 {
 	if(!VirtualList::checkThatNodeIsPresent(this, node))
 	{
@@ -537,12 +537,10 @@ void VirtualList::deleteData()
 
 			node = node->next;
 
-#ifndef __SHPPING
 			if(isDeleted(aux))
 			{
 				continue;
 			}
-#endif
 
 			delete aux;
 		}
