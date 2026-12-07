@@ -58,20 +58,6 @@ typedef struct ActorLoadingListener
 } ActorLoadingListener;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-// CLASS' ATTRIBUTES
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-#define __DEBUGGING_STREAMING
-#ifdef __DEBUGGING_STREAMING
-#ifndef __SHIPPING
-static uint32 unloadOutOfRangeActorsHighestTime = 0;
-static uint32 loadInRangeActorsHighestTime = 0;
-static uint32 processRemovedActorsHighestTime = 0;
-static uint32 actorFactoryHighestTime = 0;
-#endif
-#endif
-
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PRIVATE STATIC METHODS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
@@ -455,28 +441,6 @@ void Stage::print(int32 x, int32 y)
 		Printer::text("Child actors:                 ", x, y, NULL);
 		Printer::int32(VirtualList::getCount(this->children), x + xDisplacement, y++, NULL);
 	}
-
-	xDisplacement = 10;
-
-	Printer::text("Process duration (ms)", x, ++y, NULL);
-	y++;
-
-	Printer::text("Unload:           ", x, ++y, NULL);
-	Printer::int32(unloadOutOfRangeActorsHighestTime, x + xDisplacement, y, NULL);
-
-	Printer::text("Load:             ", x, ++y, NULL);
-	Printer::int32(loadInRangeActorsHighestTime, x + xDisplacement, y, NULL);
-
-	Printer::text("Removing:         ", x, ++y, NULL);
-	Printer::int32(processRemovedActorsHighestTime, x + xDisplacement, y, NULL);
-
-	Printer::text("Factory:          ", x, ++y, NULL);
-	Printer::int32(actorFactoryHighestTime, x + xDisplacement, y++, NULL);
-
-	unloadOutOfRangeActorsHighestTime = 0;
-	loadInRangeActorsHighestTime = 0;
-	processRemovedActorsHighestTime = 0;
-	actorFactoryHighestTime = 0;
 
 	if(NULL != this->actorFactory)
 	{
