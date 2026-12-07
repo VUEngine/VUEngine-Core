@@ -35,46 +35,13 @@ static Object Object::getCast(void* object, ClassPointer targetClassGetClassMeth
 
 	NM_ASSERT(!isDeleted(object), "Object::getCast: call with deleted object");
 
+	// Caller's registers, reported if a check below fails
+	int32 lp __attribute__((unused)) = 0;
+	int32 sp __attribute__((unused)) = 0;
+	__CPU_GET_LINK_POINTER(lp);
+	__CPU_GET_STACK_POINTER(sp);
+
 	Hardware::suspendInterrupts();
-
-	static int32 lp = -1;
-	static int32 sp = -1;
-
-	if(-1 == lp && -1 == sp)
-	{
-		__CPU_GET_LINK_POINTER(lp);
-		__CPU_GET_STACK_POINTER(sp);
-	}
-
-#ifdef __DEBUG
-	static int counter = 0;
-
-	if(20 < ++counter)
-	{
-		_exceptionLinkPointer = lp;
-		_exceptionStackPointer = sp;
-
-		Printer::setDebugMode();
-		Printer::text("Object's class: ", 1, 15, NULL);
-		Printer::text(__GET_CLASS_NAME(object), 18, 15, NULL);
-		Printer::text("Object's address: ", 1, 16, NULL);
-		Printer::hex((uint32)object, 18, 16, 8, NULL);
-
-		NM_CAST_ASSERT(false, "Object::getCast: infinite callback");
-	}
-#endif
-
-	if(NULL == object)
-	{
-		lp = -1;
-		sp = -1;
-#ifdef __DEBUG
-		counter = 0;
-#endif
-
-		Hardware::resumeInterrupts();
-		return NULL;
-	}
 
 #ifndef __SHIPPING
 #ifndef __RELEASE
@@ -120,12 +87,6 @@ static Object Object::getCast(void* object, ClassPointer targetClassGetClassMeth
 	{
 		if(targetClassGetClassMethod == (ClassPointer)__VIRTUAL_CALL_ADDRESS(Object, getBaseClass, object))
 		{
-			lp = -1;
-			sp = -1;
-#ifdef __DEBUG
-			counter = 0;
-#endif
-
 			Hardware::resumeInterrupts();
 			return object;
 		}
@@ -135,53 +96,53 @@ static Object Object::getCast(void* object, ClassPointer targetClassGetClassMeth
 		baseClassGetClassMethod = (ClassPointer)__VIRTUAL_CALL_ADDRESS(Object, getBaseClass, object)(object);
 	}
 
-	if
-	(
-		NULL == baseClassGetClassMethod 
-		|| 
+	// Walk up the object's class hierarchy until reaching the target class or Object
+#ifdef __DEBUG
+	for(int16 depth = 0; ; depth++)
+#else
+	for(;;)
+#endif
+	{
+#ifdef __DEBUG
+		// A hierarchy this deep means that some getBaseClass forms a cycle
+		if(20 < depth)
+		{
+			_exceptionLinkPointer = lp;
+			_exceptionStackPointer = sp;
+
+			Printer::setDebugMode();
+			Printer::text("Object's class: ", 1, 15, NULL);
+			Printer::text(__GET_CLASS_NAME(object), 18, 15, NULL);
+			Printer::text("Object's address: ", 1, 16, NULL);
+			Printer::hex((uint32)object, 18, 16, 8, NULL);
+
+			NM_CAST_ASSERT(false, "Object::getCast: infinite callback");
+		}
+#endif
+
+		if
 		(
-			(ClassPointer)&Object_getBaseClass == baseClassGetClassMethod 
-			&&
-			(ClassPointer)&Object_getBaseClass != targetClassGetClassMethod
+			NULL == baseClassGetClassMethod
+			||
+			(
+				(ClassPointer)&Object_getBaseClass == baseClassGetClassMethod
+				&&
+				(ClassPointer)&Object_getBaseClass != targetClassGetClassMethod
+			)
 		)
-	)
-	{
-		lp = -1;
-		sp = -1;
-/*
-#ifdef __DEBUG
-		counter = 0;
-		Printer::setDebugMode();
-		Printer::text("Object's class: ", 1, 15, NULL);
-		Printer::text(__GET_CLASS_NAME(object), 18, 15, NULL);
-		Printer::text("Target class: ", 1, 16, NULL);
-		Printer::hex((uint32)targetClassGetClassMethod, 18, 16, 8, NULL);
-	
-		_exceptionLinkPointer = lp;
-		_exceptionStackPointer = sp;
-		NM_CAST_ASSERT(false, "Object::getCast: failed cast");
-#endif
-*/
-		Hardware::resumeInterrupts();
-		return NULL;
+		{
+			Hardware::resumeInterrupts();
+			return NULL;
+		}
+
+		if(targetClassGetClassMethod == baseClassGetClassMethod)
+		{
+			Hardware::resumeInterrupts();
+			return object;
+		}
+
+		baseClassGetClassMethod = (ClassPointer)baseClassGetClassMethod(object);
 	}
-
-	if(targetClassGetClassMethod == baseClassGetClassMethod)
-	{
-		lp = -1;
-		sp = -1;
-
-#ifdef __DEBUG
-		counter = 0;
-#endif
-
-		Hardware::resumeInterrupts();
-		return object;
-	}
-
-	Hardware::resumeInterrupts();
-
-	return Object::getCast((Object)object, targetClassGetClassMethod, (ClassPointer)baseClassGetClassMethod(object));
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
