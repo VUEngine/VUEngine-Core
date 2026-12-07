@@ -82,6 +82,9 @@ singleton class VUEngine : ListenerObject
 	
 	/// If true, the game is paused
 	bool isPaused;
+
+	/// Milliseconds elapsed since the last kEventNextSecondStarted
+	uint16 millisecondsInCurrentSecond;
 	
 	/// Currently active tool state
 	ToolState activeToolState;

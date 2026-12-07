@@ -16,6 +16,13 @@
 #include "SoundTrack.h"
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+// CLASS' ATTRIBUTES
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+/// Id handed to the last constructed sound track
+static uint32 _lastSoundTrackId = 0;
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PUBLIC METHODS
@@ -226,8 +233,7 @@ void SoundTrack::constructor(const SoundTrackSpec* soundTrackSpec)
 	// Always explicitly call the base's constructor 
 	Base::constructor();
 
-	static uint32 id = 0;
-	this->id = ++id;
+	this->id = ++_lastSoundTrackId;
 
 	this->soundTrackSpec = soundTrackSpec;
 	this->samples = 0;

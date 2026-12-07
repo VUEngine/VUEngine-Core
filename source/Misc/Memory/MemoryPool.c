@@ -51,13 +51,9 @@ static uint8* MemoryPool::allocate(int32 numberOfBytes)
 #endif
 #endif
 
-	// Pool of the last successful allocation, used as the starting point of the next search.
-	// Only updated on success, so it always remains a valid index.
-	static uint16 lastPool = __MEMORY_POOLS >> 1;
-
 	Hardware::suspendInterrupts();
 
-	uint16 pool = lastPool;
+	uint16 pool = memoryPool->lastPool;
 	uint32 blockSize = memoryPool->poolSizes[pool][eBlockSize];
 
 	if(blockSize > (uint32)numberOfBytes)
@@ -176,7 +172,7 @@ static uint8* MemoryPool::allocate(int32 numberOfBytes)
 			*((uint16*)poolLocation + 1) = (uint16)pool;
 #endif
 			memoryPool->poolLastFreeBlock[pool] = poolLocation;
-			lastPool = pool;
+			memoryPool->lastPool = pool;
 
 			Hardware::resumeInterrupts();
 			return poolLocation;
@@ -414,6 +410,8 @@ void MemoryPool::reset()
 
 	// Initialize pool's sizes and pointers
 	__SET_MEMORY_POOL_ARRAYS
+
+	this->lastPool = __MEMORY_POOLS >> 1;
 
 	// Clear all memory pool entries (byte by byte: a word write at every byte offset would
 	// write 3 bytes past the end of each pool on CPUs that allow unaligned accesses)

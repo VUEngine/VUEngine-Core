@@ -71,6 +71,10 @@ singleton class MemoryPool : Object
 	/// Array to keep track of which pools are being constantly overflown
 	uint8 poolOverflows[__MEMORY_POOLS];
 
+	/// Pool of the last successful allocation, where the next search starts;
+	/// only updated on success, so it is always a valid index
+	uint16 lastPool;
+
 	/// @publicsection
 
 	/// Allocate a block big enough to hold the provided amount of bytes.

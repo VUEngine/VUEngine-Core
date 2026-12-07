@@ -351,6 +351,7 @@ void VUEngine::constructor()
 	this->gameFrameStarted = false;
 	this->currentGameCycleEnded = false;
 	this->isPaused = false;
+	this->millisecondsInCurrentSecond = 0;
 	this->activeToolState = NULL;
 	this->saveDataManager = NULL;
 }
@@ -440,20 +441,18 @@ void VUEngine::gameFrameStarted(uint16 gameFrameDuration)
 {
 	this->gameFrameStarted = true;
 
-	static uint16 totalTime = 0;
-
-	totalTime += gameFrameDuration;
+	this->millisecondsInCurrentSecond += gameFrameDuration;
 
 	Timer::frameStarted(gameFrameDuration * __MICROSECONDS_PER_MILLISECOND);
 
-	if(__MILLISECONDS_PER_SECOND <= totalTime)
+	if(__MILLISECONDS_PER_SECOND <= this->millisecondsInCurrentSecond)
 	{
 		if(NULL != this->events)
 		{
 			VUEngine::fireEvent(this, kEventNextSecondStarted);
 		}
 
-		totalTime = 0;
+		this->millisecondsInCurrentSecond = 0;
 	}
 
 	_gameRandomSeed = Math::randomSeed();

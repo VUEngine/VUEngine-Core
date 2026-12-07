@@ -302,7 +302,7 @@ const Vector3D* Entity::getVelocity()
 {
 	if(isDeleted(this->body))
 	{
-		static Vector3D dummyVelocity = {0, 0, 0};
+		static const Vector3D dummyVelocity = {0, 0, 0};
 
 		return &dummyVelocity;
 	}
@@ -679,7 +679,7 @@ const Vector3D* Entity::getDirection()
 {
 	if(isDeleted(this->body))
 	{
-		static Vector3D dummyDirection = {0, 0, 0};
+		static const Vector3D dummyDirection = {0, 0, 0};
 
 		return &dummyDirection;
 	}

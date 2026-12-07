@@ -61,7 +61,7 @@ static const InstantiationPhase _instantiationPhases[] =
 	&ActorFactory::cleanUp
 };
 
-static int32 _instantiationPhasesCount = sizeof(_instantiationPhases) / sizeof(InstantiationPhase);
+static const int32 _instantiationPhasesCount = sizeof(_instantiationPhases) / sizeof(InstantiationPhase);
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PUBLIC METHODS

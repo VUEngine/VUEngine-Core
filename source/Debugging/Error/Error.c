@@ -27,6 +27,11 @@
 
 bool _triggeringException = false;
 
+#ifndef __SHIPPING
+/// Guards against reentrant calls while an exception is being shown
+static bool _processingException = false;
+#endif
+
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PUBLIC STATIC METHODS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -36,14 +41,12 @@ bool _triggeringException = false;
 static void Error::triggerException(char* message __attribute__((unused)), char* detail __attribute__((unused)))
 {
 #ifndef __SHIPPING
-	static bool processingException = false;
-
-	if(processingException)
+	if(_processingException)
 	{
 		return;
 	}
 
-	processingException = true;
+	_processingException = true;
 
 	int32 lp = _exceptionLinkPointer;
 	int32 sp = _exceptionStackPointer;
