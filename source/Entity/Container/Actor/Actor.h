@@ -308,8 +308,9 @@ class Actor : Container
 	void stopSounds();
 
 	/// Set the actor's spec.
-	/// @param actorSpec: Specification that determines how to configure the actor
-	virtual void setSpec(void* actorSpec);
+	/// @param actorSpec: Specification that determines how to configure the actor; subclasses with a spec
+	/// of their own receive its embedded ActorSpec (for example, &particleSystemSpec->actorSpec)
+	virtual void setSpec(const ActorSpec* actorSpec);
 
 	/// Set any extra info provided by the PositionedActor struct used to instantiate this actor.
 	/// @param extraInfo: Pointer to the extra information that the actor might need

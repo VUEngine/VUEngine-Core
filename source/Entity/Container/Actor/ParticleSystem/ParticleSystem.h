@@ -162,7 +162,7 @@ class ParticleSystem : Actor
 
 	/// Set the particle systems's spec.
 	/// @param particleSystemSpec: Specification that determines how to configure the particle system
-	override void setSpec(void* particleSystemSpec);
+	override void setSpec(const ParticleSystemSpec* particleSystemSpec);
 
 	/// Start spawning particles.
 	void start();

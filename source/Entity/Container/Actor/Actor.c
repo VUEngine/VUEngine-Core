@@ -972,7 +972,7 @@ void Actor::stopSounds()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Actor::setSpec(void* actorSpec)
+void Actor::setSpec(const ActorSpec* actorSpec)
 {
 	// Save spec
 	this->actorSpec = actorSpec;

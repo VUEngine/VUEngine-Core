@@ -290,14 +290,14 @@ void ParticleSystem::setTransparency(uint8 transparency)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void ParticleSystem::setSpec(void* particleSystemSpec)
+void ParticleSystem::setSpec(const ParticleSystemSpec* particleSystemSpec)
 {
 	if(NULL == particleSystemSpec)
 	{
 		return;
 	}
 
-	Base::setSpec(this, particleSystemSpec);
+	Base::setSpec(this, (ActorSpec*)&particleSystemSpec->actorSpec);
 	ParticleSystem::setup(this);
 }
 
