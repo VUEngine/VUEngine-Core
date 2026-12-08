@@ -53,7 +53,8 @@ static class Utilities : Object
 	/// @param number: Number to convert
 	/// @param base: Number's numeric base
 	/// @param digits: Number's digits count
-	/// @return Pointer to a string
+	/// @return Pointer to a string inside a buffer shared by every call (_itoaArray): it is only valid
+	/// until the next call, so use it right away or copy it, and never keep two results at once
 	static inline char* itoa(uint32 number, uint32 base, int32 digits);
 
 	/// Convert a string to upppercase

@@ -158,6 +158,15 @@ VirtualNode VirtualCircularList::getNode(int32 item)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+void* VirtualCircularList::getDataAtIndex(int32 index)
+{
+	VirtualNode node = VirtualCircularList::getNode(this, index);
+
+	return NULL != node ? node->data : NULL;
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 int32 VirtualCircularList::getDataIndex(const void* const data)
 {
 	if(this->head)
@@ -338,6 +347,46 @@ VirtualNode VirtualCircularList::insertAfter(VirtualNode node, void* data)
 		node->next = newNode;
 
 		newNode->previous = node;
+	}
+
+	return newNode;
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+VirtualNode VirtualCircularList::insertBefore(VirtualNode node, void* data)
+{
+	if(!VirtualCircularList::checkThatNodeIsPresent(this, node))
+	{
+		return NULL;
+	}
+
+	VirtualNode newNode = NULL;
+
+	if(NULL == node || node == this->head)
+	{
+		VirtualCircularList::pushFront(this, data);
+
+		newNode = this->head;
+	}
+	else
+	{
+		newNode = new VirtualNode(data);
+
+		if(NULL == newNode)
+		{
+			return NULL;
+		}
+
+		newNode->previous = node->previous;
+		newNode->next = node;
+
+		if(NULL != node->previous)
+		{
+			node->previous->next = newNode;
+		}
+
+		node->previous = newNode;
 	}
 
 	return newNode;
