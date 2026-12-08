@@ -61,9 +61,17 @@ abstract class State : ListenerObject
 	/// @param owner: Object that is in this state
 	virtual void unpause(ListenerObject owner);
 
-	/// Process a Telegram sent to an object that is in this state.
-	/// @param owner: Object that is in this state
+	/// Process a Telegram that was sent to the owner, on the owner's behalf.
+	/// A state models its owner's behavior while it is active, so it also decides how the owner reacts
+	/// to the messages addressed to it. This only happens if the owner forwards its messages to its
+	/// StateMachine (StateMachine::handleMessage), as VUEngine does in its own handleMessage; the
+	/// StateMachine then passes them to whichever state is current when each message is delivered,
+	/// which is not necessarily the state that was current when it was sent.
+	/// Messages addressed to the state itself (for example, sent with sendMessageToSelf) don't come
+	/// here: they arrive in handleMessage, as for any other ListenerObject.
+	/// @param owner: Object that is in this state and that received the message
 	/// @param telegram: Telegram to process
+	/// @return True if the message was processed
 	virtual bool processMessage(ListenerObject owner, Telegram telegram);
 }
 
