@@ -35,32 +35,32 @@ void State::destructor()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void State::start(void* owner __attribute__ ((unused)))
+void State::start(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void State::update(void* owner __attribute__ ((unused)))
+void State::update(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void State::stop(void* owner __attribute__ ((unused)))
+void State::stop(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void State::pause(void* owner __attribute__ ((unused)))
+void State::pause(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void State::unpause(void* owner __attribute__ ((unused)))
+void State::unpause(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-bool State::processMessage(void* owner __attribute__ ((unused)), Telegram telegram __attribute__ ((unused)))
+bool State::processMessage(ListenerObject owner __attribute__ ((unused)), Telegram telegram __attribute__ ((unused)))
 {
 	return false;
 }

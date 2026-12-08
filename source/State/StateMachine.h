@@ -51,7 +51,7 @@ class StateMachine : ListenerObject
 	/// @protectedsection
 
 	/// Owner of this instance
-	void* owner;
+	ListenerObject owner;
 
 	/// Linked list of states
 	VirtualList stateStack;
@@ -71,7 +71,7 @@ class StateMachine : ListenerObject
 	/// @publicsection
 
 	/// Class' constructor
-	void constructor(void* owner);
+	void constructor(ListenerObject owner);
 
 	/// Process a Telegram.
 	/// @param telegram: Telegram to process

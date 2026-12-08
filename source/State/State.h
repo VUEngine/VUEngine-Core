@@ -43,28 +43,28 @@ abstract class State : ListenerObject
 
 	/// Prepares the object to enter this state.
 	/// @param owner: Object that is entering in this state
-	virtual void start(void* owner);
+	virtual void start(ListenerObject owner);
 
 	/// Updates the object in this state.
 	/// @param owner: Object that is in this state
-	virtual void update(void* owner);
+	virtual void update(ListenerObject owner);
 	
 	/// Prepares the object to exit this state.
 	/// @param owner: Object that is exiting this state
-	virtual void stop(void* owner);
+	virtual void stop(ListenerObject owner);
 
 	/// Prepares the object to become inactive in this state.
 	/// @param owner: Object that is in this state
-	virtual void pause(void* owner);
+	virtual void pause(ListenerObject owner);
 
 	/// Prepares the object to become active in this state.
 	/// @param owner: Object that is in this state
-	virtual void unpause(void* owner);
+	virtual void unpause(ListenerObject owner);
 
 	/// Process a Telegram sent to an object that is in this state.
 	/// @param owner: Object that is in this state
 	/// @param telegram: Telegram to process
-	virtual bool processMessage(void* owner, Telegram telegram);
+	virtual bool processMessage(ListenerObject owner, Telegram telegram);
 }
 
 #endif

@@ -113,7 +113,7 @@ bool ToolState::isKeyCombination(const UserInput* userInput)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void ToolState::start(void* owner __attribute__ ((unused)))
+void ToolState::start(ListenerObject owner __attribute__ ((unused)))
 {
 	Base::enter(this, owner);
 
@@ -134,7 +134,7 @@ void ToolState::start(void* owner __attribute__ ((unused)))
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void ToolState::update(void* owner __attribute__ ((unused)))
+void ToolState::update(ListenerObject owner __attribute__ ((unused)))
 {
 	Keypad::readUserInput(this->lockFrameRate);
 
@@ -159,7 +159,7 @@ void ToolState::update(void* owner __attribute__ ((unused)))
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void ToolState::stop(void* owner __attribute__ ((unused)))
+void ToolState::stop(ListenerObject owner __attribute__ ((unused)))
 {
 	if(!isDeleted(this->tool))
 	{

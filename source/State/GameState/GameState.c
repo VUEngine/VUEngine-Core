@@ -134,7 +134,7 @@ bool GameState::handleMessage(Telegram telegram)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::start(void* owner)
+void GameState::start(ListenerObject owner)
 {
 	// Setup managers
 	GameState::createManagers(this);
@@ -155,7 +155,7 @@ void GameState::start(void* owner)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::update(void* owner)
+void GameState::update(ListenerObject owner)
 {
 	GameState::communicate(this, owner);
 #ifdef __ENABLE_PROFILER
@@ -239,7 +239,7 @@ void GameState::update(void* owner)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::stop(void* owner)
+void GameState::stop(ListenerObject owner)
 {
 	GameState::discardMessages(this, kMessageRestoreFPS); 
 
@@ -264,7 +264,7 @@ void GameState::stop(void* owner)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::pause(void* owner)
+void GameState::pause(ListenerObject owner)
 {
 	GameState::pauseClock(this, kGameStateMessagingClock);
 
@@ -303,7 +303,7 @@ void GameState::pause(void* owner)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::unpause(void* owner)
+void GameState::unpause(ListenerObject owner)
 {
 	NM_ASSERT(this->stage, "GameState::resume: null stage");
 
@@ -363,7 +363,7 @@ void GameState::unpause(void* owner)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-bool GameState::processMessage(void* owner __attribute__ ((unused)), Telegram telegram __attribute__ ((unused)))
+bool GameState::processMessage(ListenerObject owner __attribute__ ((unused)), Telegram telegram __attribute__ ((unused)))
 {
 	return false;
 	// Not sure if necessary, but this can cause problems if no unified messages list is used and can cause unintended performance issues	
@@ -634,32 +634,32 @@ void GameState::printClocks(int16 x, int16 y)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::enter(void* owner __attribute__ ((unused)))
+void GameState::enter(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::execute(void* owner __attribute__ ((unused)))
+void GameState::execute(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::exit(void* owner __attribute__ ((unused)))
+void GameState::exit(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::suspend(void* owner __attribute__ ((unused)))
+void GameState::suspend(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::resume(void* owner __attribute__ ((unused)))
+void GameState::resume(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void GameState::communicate(void* owner __attribute__ ((unused)))
+void GameState::communicate(ListenerObject owner __attribute__ ((unused)))
 {}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

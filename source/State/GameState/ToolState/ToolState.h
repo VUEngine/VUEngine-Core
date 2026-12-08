@@ -55,15 +55,15 @@ abstract class ToolState : GameState
 
 	/// Prepares the object to enter this state.
 	/// @param owner: Object that is entering in this state
-	override void start(void* owner);
+	override void start(ListenerObject owner);
 
 	/// Updates the object in this state.
 	/// @param owner: Object that is in this state
-	override void update(void* owner);
+	override void update(ListenerObject owner);
 	
 	/// Prepares the object to exit this state.
 	/// @param owner: Object that is exiting this state
-	override void stop(void* owner);
+	override void stop(ListenerObject owner);
 
 	/// Process the provided user input.
 	/// @param userInput: Struct with the current user input information

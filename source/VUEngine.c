@@ -342,7 +342,7 @@ void VUEngine::constructor()
 	// Always explicitly call the base's constructor 
 	Base::constructor();
 
-	this->stateMachine = new StateMachine(this);
+	this->stateMachine = new StateMachine(ListenerObject::safeCast(this));
 	this->currentGameState = NULL;
 	this->gameFrameStarted = false;
 	this->currentGameCycleEnded = false;

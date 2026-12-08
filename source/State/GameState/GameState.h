@@ -117,28 +117,28 @@ class GameState : State
 
 	/// Prepares the object to enter this state.
 	/// @param owner: Object that is entering in this state
-	override void start(void* owner);
+	override void start(ListenerObject owner);
 
 	/// Updates the object in this state.
 	/// @param owner: Object that is in this state
-	override void update(void* owner);
+	override void update(ListenerObject owner);
 	
 	/// Prepares the object to exit this state.
 	/// @param owner: Object that is exiting this state
-	override void stop(void* owner);
+	override void stop(ListenerObject owner);
 
 	/// Prepares the object to become inactive in this state.
 	/// @param owner: Object that is in this state
-	override void pause(void* owner);
+	override void pause(ListenerObject owner);
 
 	/// Prepares the object to become active in this state.
 	/// @param owner: Object that is in this state
-	override void unpause(void* owner);
+	override void unpause(ListenerObject owner);
 	
 	/// Process a Telegram sent to an object that is in this state.
 	/// @param owner: Object that is in this state
 	/// @param telegram: Telegram to process
-	override bool processMessage(void* owner, Telegram telegram);
+	override bool processMessage(ListenerObject owner, Telegram telegram);
 
 	/// Configure the stage with the provided stage spec.
 	/// @param stageSpec: Specification that determines how to configure the stage
@@ -227,27 +227,27 @@ class GameState : State
 
 	/// Prepares the object to enter this state.
 	/// @param owner: Object that is entering in this state
-	virtual void enter(void* owner);
+	virtual void enter(ListenerObject owner);
 
 	/// Updates the object in this state.
 	/// @param owner: Object that is in this state
-	virtual void execute(void* owner);
+	virtual void execute(ListenerObject owner);
 	
 	/// Prepares the object to exit this state.
 	/// @param owner: Object that is exiting this state
-	virtual void exit(void* owner);
+	virtual void exit(ListenerObject owner);
 
 	/// Prepares the object to become inactive in this state.
 	/// @param owner: Object that is in this state
-	virtual void suspend(void* owner);
+	virtual void suspend(ListenerObject owner);
 
 	/// Prepares the object to become active in this state.
 	/// @param owner: Object that is in this state
-	virtual void resume(void* owner);
+	virtual void resume(ListenerObject owner);
 
 	/// This is where all communications logic must be.
 	/// @param owner: Object that is in this state
-	virtual void communicate(void* owner);
+	virtual void communicate(ListenerObject owner);
 
 	/// Process the provided user input.
 	/// @param userInput: Struct with the current user input information

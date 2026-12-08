@@ -30,7 +30,7 @@ friend class VirtualList;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void StateMachine::constructor(void* owner)
+void StateMachine::constructor(ListenerObject owner)
 {
 	// Always explicitly call the base's constructor 
 	Base::constructor();

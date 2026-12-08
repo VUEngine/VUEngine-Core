@@ -24,7 +24,7 @@
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void SoundTestState::enter(void* owner __attribute__ ((unused)))
+void SoundTestState::enter(ListenerObject owner __attribute__ ((unused)))
 {
 	Base::enter(this, owner);
 
