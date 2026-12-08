@@ -69,7 +69,7 @@ bool Entity::handleMessage(Telegram telegram)
 	{
 		case kMessageBodyStartedMoving:
 		{
-			Entity::checkCollisions(this, true, false);
+			Entity::checkCollisions(this, true);
 			return true;
 		}
 		
@@ -77,7 +77,7 @@ bool Entity::handleMessage(Telegram telegram)
 		{
 			if(NULL == this->body || __NO_AXIS == Body::getMovementOnAllAxis(this->body))
 			{
-				Entity::checkCollisions(this, false, false);
+				Entity::checkCollisions(this, false);
 			}
 			
 			break;
@@ -355,72 +355,37 @@ fixed_t Entity::getFrictionCoefficient()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::enableCollisions(bool cache)
+void Entity::enableCollisions()
 {
-	if(cache)
-	{
-		Entity::sendCommandToComponents(this, kColliderComponent, cComponentCommandEnable);
-	}
-	else
-	{
-		ComponentManager::propagateCommand(cComponentCommandEnable, this, kColliderComponent);
-	}
+	Entity::sendCommandToComponents(this, kColliderComponent, cComponentCommandEnable);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::disableCollisions(bool cache)
+void Entity::disableCollisions()
 {
-	if(cache)
-	{
-		Entity::sendCommandToComponents(this, kColliderComponent, cComponentCommandDisable);
-	}
-	else
-	{
-		ComponentManager::propagateCommand(cComponentCommandDisable, this, kColliderComponent);
-	}
+	Entity::sendCommandToComponents(this, kColliderComponent, cComponentCommandDisable);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::checkCollisions(bool active, bool cache)
+void Entity::checkCollisions(bool active)
 {
-	if(cache)
-	{
-		Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandCheckCollisions, (uint32)active);
-	}
-	else
-	{
-		ComponentManager::propagateCommand(cColliderComponentCommandCheckCollisions, this, kColliderComponent, (uint32)active);
-	}
+	Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandCheckCollisions, (uint32)active);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::registerCollisions(bool value, bool cache)
+void Entity::registerCollisions(bool value)
 {
-	if(cache)
-	{
-		Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandRegisterCollisions, (uint32)value);
-	}
-	else
-	{
-		ComponentManager::propagateCommand(cColliderComponentCommandRegisterCollisions, this, kColliderComponent, (uint32)value);
-	}
+	Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandRegisterCollisions, (uint32)value);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::setCollidersLayers(uint32 layers, bool cache)
+void Entity::setCollidersLayers(uint32 layers)
 {
-	if(cache)
-	{
-		Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandSetLayers, (uint32)layers);
-	}
-	else
-	{
-		ComponentManager::propagateCommand(cColliderComponentCommandSetLayers, this, kColliderComponent, (uint32)layers);
-	}
+	Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandSetLayers, (uint32)layers);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -443,16 +408,9 @@ uint32 Entity::getCollidersLayers()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::setCollidersLayersToIgnore(uint32 layersToIgnore, bool cache)
+void Entity::setCollidersLayersToIgnore(uint32 layersToIgnore)
 {
-	if(cache)
-	{
-		Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandSetLayersToIgnore, (uint32)layersToIgnore);
-	}
-	else
-	{
-		ComponentManager::propagateCommand(cColliderComponentCommandSetLayersToIgnore, this, (uint32)layersToIgnore);
-	}
+	Entity::sendCommandToComponents(this, kColliderComponent, cColliderComponentCommandSetLayersToIgnore, (uint32)layersToIgnore);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

@@ -174,28 +174,23 @@ abstract class Entity : ListenerObject
 	fixed_t getFrictionCoefficient();
 
 	/// Enable collision detection on the entity's colliders.
-	/// @param cache: If true, the list of colliders will be cached to speed up future calls
-	void enableCollisions(bool cache);
+	void enableCollisions();
 
 	/// Disable collision detection on the entity's colliders.
-	/// @param cache: If true, the list of colliders will be cached to speed up future calls
-	void disableCollisions(bool cache);
+	void disableCollisions();
 
 	/// Enable or disable collision detection against other entitys' colliders.
 	/// @param activate: If true, this entity's colliders check collision against other entitys'
-	/// @param cache: If true, the list of colliders will be cached to speed up future calls
-	void checkCollisions(bool activate, bool cache);
+	void checkCollisions(bool activate);
 
 	/// Enable or disable the register of detected collisions.
 	/// @param activate: If false, this entity's colliders won't keep track of collisions, hence they
 	/// won't notify of it of persisting (::collisionPersists) collisions or when end (::collisionEnds)
-	/// @param cache: If true, the list of colliders will be cached to speed up future calls
-	void registerCollisions(bool activate, bool cache);
+	void registerCollisions(bool activate);
 
 	/// Set the layers in which this entity's colliders must live.
 	/// @param layers: Flags that determine the layers for the entity's colliders
-	/// @param cache: If true, the list of colliders will be cached to speed up future calls
-	void setCollidersLayers(uint32 layers, bool cache);
+	void setCollidersLayers(uint32 layers);
 
 	/// Retrieve the layers in which this entity's colliders live.
 	/// @return Flags that determine the layers where the entity's colliders live
@@ -204,8 +199,7 @@ abstract class Entity : ListenerObject
 	/// Set the layers that the entity's colliders must ignore when detecting collision.
 	/// @param layersToIgnore: Flags that determine the layers with colliders to ignore when detecting
 	/// collisions
-	/// @param cache: If true, the list of colliders will be cached to speed up future calls
-	void setCollidersLayersToIgnore(uint32 layersToIgnore, bool cache);
+	void setCollidersLayersToIgnore(uint32 layersToIgnore);
 
 	/// Retrieve the layers that the entity's colliders ignore when detecting collision.
 	/// @return The layers that the entity's colliders ignore when detecting collision

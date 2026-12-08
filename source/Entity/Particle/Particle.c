@@ -131,7 +131,7 @@ void Particle::setup
 	{
 		Particle::removeComponents(this, kColliderComponent);
 		Particle::addComponent(this, colliderComponentSpec);
-		Particle::registerCollisions(this, false, false);
+		Particle::registerCollisions(this, false);
 
 		if(!isDeleted(this->body))
 		{
