@@ -19,7 +19,7 @@
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Telegram::constructor(void* sender, void* receiver, int32 message, void* extraInfo)
+void Telegram::constructor(void* sender, void* receiver, int32 message)
 {
 	// Always explicitly call the base's constructor 
 	Base::constructor();
@@ -28,7 +28,6 @@ void Telegram::constructor(void* sender, void* receiver, int32 message, void* ex
 	this->sender = sender;
 	this->receiver = receiver;
 	this->message = message;
-	this->extraInfo = extraInfo;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -64,13 +63,6 @@ void* Telegram::getReceiver()
 int32 Telegram::getMessage()
 {
 	return this->message;
-}
-
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-void* Telegram::getExtraInfo()
-{
-	return this->extraInfo;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

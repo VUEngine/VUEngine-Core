@@ -35,10 +35,7 @@ friend class Telegram;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-static bool MessageDispatcher::dispatchMessage
-(
-	uint32 delay, ListenerObject sender, ListenerObject receiver, int32 message, void* extraInfo
-)
+static bool MessageDispatcher::dispatchMessage(uint32 delay, ListenerObject sender, ListenerObject receiver, int32 message)
 {
 	MessageDispatcher messageDispatcher = MessageDispatcher::getInstance();
 
@@ -58,7 +55,7 @@ static bool MessageDispatcher::dispatchMessage
 		// Only create a new telegram if the persistent one is in use
 		if(messageDispatcher->helperTelegramIsInUse)
 		{
-			Telegram telegram = new Telegram(sender, receiver, message, extraInfo);
+			Telegram telegram = new Telegram(sender, receiver, message);
 
 			// Send the telegram to the recipient
 			result = ListenerObject::handleMessage(receiver, telegram);
@@ -70,7 +67,6 @@ static bool MessageDispatcher::dispatchMessage
 			messageDispatcher->helperTelegram->sender = sender;
 			messageDispatcher->helperTelegram->receiver = receiver;
 			messageDispatcher->helperTelegram->message = message;
-			messageDispatcher->helperTelegram->extraInfo = extraInfo;
 
 			messageDispatcher->helperTelegramIsInUse = true;
 
@@ -84,10 +80,7 @@ static bool MessageDispatcher::dispatchMessage
 	}
 	else
 	{
-		MessageDispatcher::dispatchDelayedMessage
-		(
-			messageDispatcher, delay, sender, receiver, message, extraInfo
-		);
+		MessageDispatcher::dispatchDelayedMessage(messageDispatcher, delay, sender, receiver, message);
 	}
 
 	return false;
@@ -410,7 +403,7 @@ void MessageDispatcher::constructor()
 	Base::constructor();
 
 	this->delayedMessages = new VirtualList();
-	this->helperTelegram = new Telegram(NULL, NULL, 0, NULL);
+	this->helperTelegram = new Telegram(NULL, NULL, 0);
 	this->helperTelegramIsInUse = false;
 	this->clock = NULL;
 }
@@ -439,15 +432,12 @@ void MessageDispatcher::destructor()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void MessageDispatcher::dispatchDelayedMessage
-(
-	uint32 delay, ListenerObject sender, ListenerObject receiver, int32 message, void* extraInfo
-)
+void MessageDispatcher::dispatchDelayedMessage(uint32 delay, ListenerObject sender, ListenerObject receiver, int32 message)
 {
 	// Create the telegram
 	DelayedMessage* delayedMessage = new DelayedMessage;
 
-	delayedMessage->telegram = new Telegram(sender, receiver, message, extraInfo);
+	delayedMessage->telegram = new Telegram(sender, receiver, message);
 	delayedMessage->clock = this->clock;
 	delayedMessage->timeOfArrival = Clock::getMilliseconds(delayedMessage->clock) + delay;
 	delayedMessage->discarded = false;

@@ -31,9 +31,6 @@ class Telegram : Object
 
 	/// The message's code
 	int32 message;
-	
-	/// Additional information that may accompany the message
-	void* extraInfo;
 
 	/// The object that sends the message
 	void* sender;
@@ -47,9 +44,8 @@ class Telegram : Object
 	/// @param sender: The object that sends the message
 	/// @param receiver: The object that sends the message
 	/// @param message:	The message's code
-	/// @param extraInfo: Additional information that may accompany the message (not copied nor deleted
 	/// by the telegram)
-	void constructor(void* sender, void* receiver, int32 message, void* extraInfo);
+	void constructor(void* sender, void* receiver, int32 message);
 
 	/// Retrieve the Telegram's sender.
 	/// @return Pointer to the object that sent the message
@@ -62,11 +58,6 @@ class Telegram : Object
 	/// Retrieve the Telegram's message code.
 	/// @return The message's code
 	int32 getMessage();
-
-	/// Retrieve the additional information that accompanies the message.
-	/// The telegram does not own it: don't delete it, and don't keep the pointer after handling the message.
-	/// @return Additional information that may accompany the message
-	void* getExtraInfo();
 }
 
 #endif

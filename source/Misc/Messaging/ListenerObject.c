@@ -279,8 +279,7 @@ void ListenerObject::sendMessageTo(ListenerObject receiver, uint32 message, uint
 		delay + (randomDelay ? Math::random(Math::randomSeed(), randomDelay) : 0), 
 		ListenerObject::safeCast(this), 
 		ListenerObject::safeCast(receiver), 
-		message, 
-		NULL
+		message
 	);
 }
 

@@ -77,15 +77,8 @@ singleton class MessageDispatcher : Object
 	/// @param sender: Object that sends the message
 	/// @param receiver: Object that receives the message
 	/// @param message: Message's code
-	/// @param extraInfo: Pointer to any extra data that must accompany the message. The dispatcher neither
-	/// copies nor deletes it, so the data must stay valid until the message is delivered: before this call
-	/// returns if delay is 0, or delay milliseconds later otherwise. Never pass the address of a local
-	/// variable with a non-zero delay
 	/// @return	Boolean indicating the status of the processing of the message if immediately dispatched
-	static bool dispatchMessage
-	(
-		uint32 delay, ListenerObject sender, ListenerObject receiver, int32 message, void* extraInfo
-	);
+	static bool dispatchMessage(uint32 delay, ListenerObject sender, ListenerObject receiver, int32 message);
 
 	/// Discard delayed messages sent by an object.
 	/// @param sender: Object that originally sent the message
