@@ -144,12 +144,15 @@ abstract class Container : Entity
 	Container getParent();
 
 	/// Add a container as a child.
+	/// Takes ownership of the child: it is deleted along with this container. If the child already
+	/// has a parent, it is removed from it first.
 	/// @param child: Container to be added as a child
 	void addChild(Container child);
 
 	/// Reomve a child container for this container's children list.
 	/// @param child: Container to be remove as a child
-	/// @param deleteChild: If true, the child will be deleted in the next game cycle
+	/// @param deleteChild: If true, the child will be deleted in the next game cycle. If false, ownership
+	/// passes to the caller, who must add the child to another container or call deleteMyself on it
 	void removeChild(Container child, bool deleteChild);
 
 	/// Force the destruction of all children marked to be deleted.
@@ -159,24 +162,26 @@ abstract class Container : Entity
 	/// Retrieve the linked list of children that are instances of the provided class.
 	/// @param classPointer: Pointer to the class to use as search criteria. Usage: typeofclass(ClassName)
 	/// @param children: Linked list to be filled with the children that meed the search criteria 
-	/// (it is externally allocated and must be externally deleted)
+	/// (it is externally allocated and must be externally deleted; the children in it are still owned by
+	/// this container, so delete the list, not its data)
 	/// @return True if one or more children met the search criteria; false otherwise
 	bool getChildren(ClassPointer classPointer, VirtualList children);
 	
 	/// Retrieve a child of this container whose internal ID equals the provided one.
 	/// @param id: Internal ID to look for
-	/// @return Child container whose ID matches the provided one
+	/// @return Child container whose ID matches the provided one (NULL if none); still owned by this container
 	Container getChildById(int16 id);
 
 	/// Find a child with the provided name.
 	/// @param childName: Name to look for
 	/// @param recursive: If true, the seach extends to grand children, grand grand children, etc.
-	/// @return The first child container whose name equals the provided one 
+	/// @return The first child container whose name equals the provided one (NULL if none); still owned
+	/// by its parent
 	Container getChildByName(const char* childName, bool recursive);
 
 	/// Retrieve the child at the provided position in the linked list of children.
 	/// @param position: Position in the linked list of children
-	/// @return The child container at the provided position if any
+	/// @return The child container at the provided position (NULL if none); still owned by this container
 	Container getChildAtPosition(int16 position);
 
 	/// Retrieve the amount of children of this container.

@@ -136,14 +136,16 @@ class Actor : Container
 	/// @param positionedActor: Struct that defines which actor spec to use to configure the new actor
 	/// and the spatial information about where and how to positione it
 	/// @param internalId: ID to keep track internally of the new instance
-	/// @return The new actor
+	/// @return The new actor (NULL if positionedActor is NULL). The caller owns it: add it to a container
+	/// with addChild, or delete it with deleteMyself
 	static Actor createActor(const PositionedActor* const positionedActor, int16 internalId);
 
 	/// Create a new actor instance and configure it over time with the provided arguments.
 	/// @param positionedActor: Struct that defines which actor spec to use to configure the new actor
 	/// and the spatial information about where and how to positione it
 	/// @param internalId: ID to keep track internally of the new instance
-	/// @return The new, still not configured actor
+	/// @return The new, still not configured actor (NULL if positionedActor is NULL). The caller owns it:
+	/// add it to a container with addChild, or delete it with deleteMyself
 	static Actor createActorDeferred(const PositionedActor* const positionedActor, int16 internalId);
 
 	/// Compute the spatially located bounding box of an actor created with the provided positioned actor
@@ -230,6 +232,8 @@ class Actor : Container
 
 	/// Spawn a new child and configure it with the provided positioned actor struct.
 	/// @param positionedActor: Struct that defines which actor spec to use to configure the new child
+	/// @return The new child, owned by this actor (NULL if positionedActor is NULL or the actor could
+	/// not be created)
 	Actor spawnChildActor(const PositionedActor* const positionedActor);
 
 	/// Spawn children and configure them with the provided actor specs.

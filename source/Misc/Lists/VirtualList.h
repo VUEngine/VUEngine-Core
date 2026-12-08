@@ -26,6 +26,8 @@
 /// Inherits from Object
 ///
 /// Implements a linked list of non fixed data type elements.
+/// The list never owns its data: removing nodes, clearing or destroying the list leaves the data
+/// untouched. Only deleteData deletes it.
 class VirtualList : Object
 {
 	/// @protectedsection
@@ -45,11 +47,11 @@ class VirtualList : Object
 	void destructor();
 
 	/// Retrieve the first data element of the list.
-	/// @return First data element
+	/// @return First data element (NULL if the list is empty)
 	void* front();
 
 	/// Retrieve the last data element of the list.
-	/// @return Last data element
+	/// @return Last data element (NULL if the list is empty)
 	void* back();
 
 	/// Retrieve the first node of the list.
@@ -62,17 +64,17 @@ class VirtualList : Object
 
 	/// Retrieve the node that holds the provided data.
 	/// @param data: Pointer to the data to look for
-	/// @return Node that holds the provided data
+	/// @return Node that holds the provided data (NULL if not found)
 	VirtualNode find(const void* const data);
 
 	/// Retrieve the index of the node holding the provided data pointer.
 	/// @param data: Pointer to the data to look for
-	/// @return The index of the data in the linked list
+	/// @return The index of the data in the linked list (-1 if not found)
 	int32 getDataIndex(const void* const data);
 
 	/// Retrieve the node at provided position within the list.
 	/// @param index: Index within the list
-	/// @return Node at the provided index
+	/// @return Node at the provided index (NULL if the index is out of range)
 	VirtualNode getNode(int32 index);
 
 	/// Retrieve the index of the provided node.
@@ -82,7 +84,7 @@ class VirtualList : Object
 
 	/// Retrieve the data at the provided index in the list.
 	/// @param index: Index within the list
-	/// @return Data at index in the linked list
+	/// @return Data at index in the linked list (NULL if the index is out of range)
 	void* getDataAtIndex(int32 index);
 
 	/// Retrieve the number of nodes in the list.
@@ -90,33 +92,37 @@ class VirtualList : Object
 	int32 getCount();
 
 	/// Add a new node to the start of the list with the provided data.
+	/// The list stores the pointer but does not take ownership of the data.
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
 	VirtualNode pushFront(void* data);
 
 	/// Add a new node to the end of the list with the provided data.
+	/// The list stores the pointer but does not take ownership of the data.
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
 	VirtualNode pushBack(void* data);
 
 	/// Add a new node to the list with the provided data after the provided node.
+	/// The list stores the pointer but does not take ownership of the data.
 	/// @param node: Reference node
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
 	VirtualNode insertAfter(VirtualNode node, void* data);
 
 	/// Add a new node to the list with the provided data before the provided node.
+	/// The list stores the pointer but does not take ownership of the data.
 	/// @param node: Reference node
 	/// @param data: Pointer to the data to insert into the list
 	/// @return Node holding the data
 	VirtualNode insertBefore(VirtualNode node, void* data);
 
-	/// Remove the first node of the list.
-	/// @return Pointer to the data hold by the removed node
+	/// Remove the first node of the list. The data is not deleted.
+	/// @return Pointer to the data hold by the removed node (NULL if the list is empty)
 	void* popFront();
 
-	/// Remove the last node of the list.
-	/// @return Pointer to the data hold by the removed node
+	/// Remove the last node of the list. The data is not deleted.
+	/// @return Pointer to the data hold by the removed node (NULL if the list is empty)
 	void* popBack();
 
 	/// Remove the provided node from the list.
@@ -140,6 +146,8 @@ class VirtualList : Object
 	void clear();
 
 	/// Delete all the data and nodes from the list.
+	/// Every element must have been allocated with new (an object or a dynamic struct),
+	/// and nothing else may own it.
 	void deleteData();
 }
 

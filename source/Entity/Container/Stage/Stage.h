@@ -260,6 +260,8 @@ class Stage : Container
 	/// Spawn a new child and configure it with the provided positioned actor struct.
 	/// @param positionedActor: Struct that defines which actor spec to use to configure the new child
 	/// @param permanent: If true, the actor is not subject to the streaming
+	/// @return The new child, owned by the stage (NULL if positionedActor is NULL or the actor could
+	/// not be created)
 	Actor spawnChildActor(const PositionedActor* const positionedActor, bool permanent);
 
 	/// Destroy a stage's child.
