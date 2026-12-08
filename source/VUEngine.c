@@ -187,10 +187,6 @@ static void VUEngine::setGameFrameRate(uint16 gameFrameRate)
 		gameFrameRate = __MAXIMUM_FPS;
 	}
 
-#ifdef __DEBUG
-//	gameFrameRate = 12;
-#endif
-
 	FrameRate::setTargetFPS(FrameRate::getInstance(), gameFrameRate);
 	DisplayUnit::setFrameCycle(__MAXIMUM_FPS / gameFrameRate - 1);
 }
