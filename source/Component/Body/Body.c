@@ -414,6 +414,13 @@ void Body::refreshGravity()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+void Body::refreshFriction()
+{
+	Body::computeTotalFrictionCoefficient(this);
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 void Body::bounce(ListenerObject bounceReferent, Vector3D bouncingPlaneNormal, fixed_t frictionCoefficient, fixed_t bounciness)
 {
 	Body::setSurroundingFrictionCoefficient(this, frictionCoefficient);

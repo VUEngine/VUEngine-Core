@@ -193,9 +193,9 @@ class Body : Component
 	/// @param gravity: Gravity to set in the current physical world
 	static void setGlobalGravity(Vector3D gravity);
 
-	/// Set the current global gravity.
-	/// @param frictionCoefficient: Value to set as the body's friction coefficient (between 0 and
-	/// __MAXIMUM_FRICTION_COEFFICIENT)
+	/// Set the world's friction coefficient. Existing bodies keep their cached friction force until
+	/// refreshFriction is called on them.
+	/// @param frictionCoefficient: World's friction coefficient
 	static void setGlobalFrictionCoefficient(fixed_t frictionCoefficient);
 
 	/// Retrieve the time that passes between each physical simulation step.
@@ -247,6 +247,9 @@ class Body : Component
 
 	/// Recompute the cached gravity from the world's gravity and the axises subject to it.
 	void refreshGravity();
+
+	/// Recompute the cached friction force from the world's friction coefficient.
+	void refreshFriction();
 
 	/// Make the body to bounce on the profixed plane according to the provided friction and bounciness.
 	/// @param bounceReferent: Referent of the normal to the plane on which the body has to bounce

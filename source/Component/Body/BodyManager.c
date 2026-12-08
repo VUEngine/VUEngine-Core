@@ -246,6 +246,12 @@ void BodyManager::setFrictionCoefficient(fixed_t frictionCoefficient)
 	this->frictionCoefficient = frictionCoefficient;
 
 	Body::setGlobalFrictionCoefficient(this->frictionCoefficient);
+
+	// Bodies cache their friction force, so they must recompute it
+	for(VirtualNode node = this->components->head; NULL != node; node = node->next)
+	{
+		Body::refreshFriction(Body::safeCast(node->data));
+	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
