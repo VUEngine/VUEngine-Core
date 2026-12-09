@@ -638,7 +638,9 @@ Actor Actor::spawnChildActor(const PositionedActor* const positionedActor)
 {
 	if(NULL != positionedActor)
 	{
-		Actor actor = Actor::createActor(positionedActor, this->internalId + Actor::getChildrenCount(this));
+		// IDs come from the list's size, children marked for deletion included, so a child spawned before the purge
+		// doesn't take the ID of a live sibling (getChildrenCount skips the marked ones)
+		Actor actor = Actor::createActor(positionedActor, this->internalId + (NULL != this->children ? VirtualList::getCount(this->children) : 0));
 		NM_ASSERT(!isDeleted(actor), "Stage::doAddChildActor: actor not loaded");
 
 		if(!isDeleted(actor))
@@ -695,7 +697,7 @@ void Actor::addChildActorsDeferred(const PositionedActor* childrenSpecs)
 	{
 		ActorFactory::spawnActor
 		(
-			this->actorFactory, &childrenSpecs[i], Container::safeCast(this), this->internalId + Actor::getChildrenCount(this), false
+			this->actorFactory, &childrenSpecs[i], Container::safeCast(this), this->internalId + (NULL != this->children ? VirtualList::getCount(this->children) : 0), false
 		);
 	}
 }

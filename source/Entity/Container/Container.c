@@ -628,19 +628,53 @@ Container Container::getChildByName(const char* childName, bool recursive)
 
 Container Container::getChildAtPosition(int16 position)
 {
-	if(isDeleted(this->children))
+	if(isDeleted(this->children) || 0 > position)
 	{
 		return NULL;
 	}
 
-	return Container::safeCast(VirtualList::getDataAtIndex(this->children, position));
+	// Children marked for deletion don't count
+	for(VirtualNode node = this->children->head; NULL != node; node = node->next)
+	{
+		Container child = Container::safeCast(node->data);
+
+		if(child->deleteMe)
+		{
+			continue;
+		}
+
+		if(0 == position--)
+		{
+			return child;
+		}
+	}
+
+	return NULL;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
 int32 Container::getChildrenCount()
 {
-	return NULL != this->children ? VirtualList::getCount(this->children) : 0;
+	if(NULL == this->children)
+	{
+		return 0;
+	}
+
+	int32 count = 0;
+
+	// Children marked for deletion don't count
+	for(VirtualNode node = this->children->head; NULL != node; node = node->next)
+	{
+		Container child = Container::safeCast(node->data);
+
+		if(!child->deleteMe)
+		{
+			count++;
+		}
+	}
+
+	return count;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

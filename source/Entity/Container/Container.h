@@ -181,10 +181,11 @@ abstract class Container : Entity
 
 	/// Retrieve the child at the provided position in the linked list of children.
 	/// @param position: Position in the linked list of children
+	/// Children marked for deletion (waiting for the purge) are skipped.
 	/// @return The child container at the provided position (NULL if none); still owned by this container
 	Container getChildAtPosition(int16 position);
 
-	/// Retrieve the amount of children of this container.
+	/// Retrieve the amount of children of this container, not counting those marked for deletion.
 	/// @return Amount of children of this container
 	int32 getChildrenCount();
 
