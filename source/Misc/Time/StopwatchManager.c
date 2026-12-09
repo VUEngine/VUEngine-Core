@@ -31,7 +31,7 @@ friend class VirtualList;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void StopwatchManager::reset()
+void StopwatchManager::reset()
 {
 	if(isDeleted(this->stopwatches))
 	{
@@ -46,7 +46,7 @@ secure void StopwatchManager::reset()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void StopwatchManager::register(Stopwatch stopwatch)
+void StopwatchManager::register(Stopwatch stopwatch)
 {
 	if(isDeleted(this->stopwatches))
 	{
@@ -61,7 +61,7 @@ secure void StopwatchManager::register(Stopwatch stopwatch)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void StopwatchManager::unregister(Stopwatch stopwatch)
+void StopwatchManager::unregister(Stopwatch stopwatch)
 {
 	if(isDeleted(this->stopwatches))
 	{
@@ -73,7 +73,7 @@ secure void StopwatchManager::unregister(Stopwatch stopwatch)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void StopwatchManager::update()
+void StopwatchManager::update()
 {
 	if(isDeleted(this->stopwatches))
 	{

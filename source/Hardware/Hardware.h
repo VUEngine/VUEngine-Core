@@ -43,6 +43,11 @@ static class Hardware : Object
 	/// Reset the hardware managers.
 	static void reset();
 
+	/// Register the authorization lists of the singletons the platform itself declares (see Singleton::secure).
+	/// Core owns the lists of the singletons it declares, even those the platform implements.
+	/// Called by Singleton::secure; non-release builds only.
+	static void secure();
+
 	/// Halt the CPU.
 	static inline void halt();
 

@@ -277,14 +277,14 @@ static void MessageDispatcher::printAllDelayedMessagesFromSender(ListenerObject 
 // CLASS' PUBLIC METHODS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void MessageDispatcher::setClock(Clock clock)
+void MessageDispatcher::setClock(Clock clock)
 {
 	this->clock = clock;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure bool MessageDispatcher::dispatchDelayedMessages()
+bool MessageDispatcher::dispatchDelayedMessages()
 {
 	bool messagesDispatched = false;
 
@@ -370,7 +370,7 @@ secure bool MessageDispatcher::dispatchDelayedMessages()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure bool MessageDispatcher::discardDelayedMessagesWithClock(Clock clock)
+bool MessageDispatcher::discardDelayedMessagesWithClock(Clock clock)
 {
 	bool messagesWereDiscarded = false;
 	VirtualNode node = this->delayedMessages->head;

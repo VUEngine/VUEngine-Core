@@ -20,6 +20,9 @@
 // CLASS' MACROS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+/// Authorization lists a singleton can have: one per layer (core, platform, game)
+#define __SINGLETON_AUTHORIZATION_LISTS		3
+
 /// Singletons' construction state flags
 #define __SINGLETON_NOT_CONSTRUCTED			0
 #define __SINGLETON_BEING_CONSTRUCTED		1
@@ -46,57 +49,80 @@
 #define __SINGLETON_SECURITY_CHECKER(ClassName)
 #endif
 
-/// Checks that the provided authorization array lives in non volatile memory.
-/// @param ClassName: Class to verity
-/// @return Implementation of a check for the validity of the authorization array
+/// Checks that the class requesting the singleton's instance is authorized to get it.
+/// The instance is the ticket to the singleton's methods that change global state: only the singleton itself
+/// and the classes in its authorization list (and their subclasses) may get it. Methods that only read global
+/// state are static, so they don't need the instance. An authorized class may share the instance it got.
+/// Singletons without an authorization list (see Singleton::secure) can be requested by anyone. Each layer
+/// (core, platform, game) can add a list; a requester in any of them is authorized.
+/// @param ClassName: Class whose instance is requested
+/// @return Implementation of the check
 #ifndef __RELEASE
 #define __SINGLETON_AUTHORIZATION_CHECK(ClassName)																						\
 																																		\
-	_authorized = true;																													\
-																																		\
-	if(NULL != _authorizedRequesters && !ClassName ## _authorize(requesterClass))														\
-	{																																	\
-		_authorized = false;																											\
-	}
+	NM_ASSERT(ClassName ## _authorize(requesterClass), ClassName getInstance: unauthorized requester);
 #else
 #define __SINGLETON_AUTHORIZATION_CHECK(ClassName)
 #endif
 
 #define __SINGLETON_ACCESS(ClassName)																									\
 																																		\
-	/* Array of authorized callers */																									\
-	static ClassPointer const (*_authorizedRequesters)[] = NULL;																		\
+	/* Lists of authorized requesters, one per layer (all NULL if the singleton is not secured) */										\
+	static ClassPointer const (*_authorizedRequesters[__SINGLETON_AUTHORIZATION_LISTS])[] = {NULL};										\
 																																		\
-	/* Flag to authorize access to secure methods */																					\
-	static bool _authorized __attribute__((unused)) = true;																				\
-																																		\
-	/* Define get instance method */																									\
+	/* Check if a class may get the instance */																							\
 	bool ClassName ## _authorize(ClassPointer requesterClass)																			\
 	{																																	\
-		for(int16 i = 0; NULL != (*_authorizedRequesters)[i]; i++)																		\
+		/* The singleton's own methods always may; anybody may if the singleton isn't secured */									\
+		if(typeofclass(ClassName) == requesterClass || NULL == _authorizedRequesters[0])												\
 		{																																\
-			if(requesterClass == (*_authorizedRequesters)[i])																			\
+			return true;																												\
+		}																																\
+																																		\
+		/* Otherwise the requester, or one of its base classes, must be in one of the lists */											\
+		for(ClassPointer currentClass = requesterClass; NULL != currentClass; currentClass = (ClassPointer)currentClass(NULL))			\
+		{																																\
+			for(int16 list = 0; list < __SINGLETON_AUTHORIZATION_LISTS && NULL != _authorizedRequesters[list]; list++)					\
 			{																															\
-				return true;																											\
+				for(int16 i = 0; NULL != (*_authorizedRequesters[list])[i]; i++)														\
+				{																														\
+					if(currentClass == (*_authorizedRequesters[list])[i])																\
+					{																													\
+						return true;																									\
+					}																													\
+				}																														\
+			}																															\
+																																		\
+			if(typeofclass(Object) == currentClass)																						\
+			{																															\
+				break;																													\
 			}																															\
 		}																																\
 																																		\
-		return typeofclass(ClassName) == requesterClass;																				\
+		return false;																													\
 	}																																	\
 																																		\
-	/* Define secure */																													\
+	/* Add an authorization list (one per layer; registering the same list again does nothing) */									\
 	void ClassName ## _secure (ClassPointer const (*requesterClasses)[])																\
 	{																																	\
 		/* Check the validity of the provided array */																					\
 		__SINGLETON_SECURITY_CHECKER(ClassName)																							\
 																																		\
-		if(NULL != _authorizedRequesters)																								\
+		for(int16 list = 0; list < __SINGLETON_AUTHORIZATION_LISTS; list++)																\
 		{																																\
-			return;																														\
+			if(requesterClasses == _authorizedRequesters[list])																			\
+			{																															\
+				return;																													\
+			}																															\
+																																		\
+			if(NULL == _authorizedRequesters[list])																						\
+			{																															\
+				_authorizedRequesters[list] = requesterClasses;																			\
+				return;																													\
+			}																															\
 		}																																\
 																																		\
-		/* Register the provided array */																								\
-		_authorizedRequesters = requesterClasses;																						\
+		NM_ASSERT(false, ClassName secure: too many authorization lists);																\
 	}
 	
 /// Defines a singleton class' fundamental methods.
@@ -155,7 +181,7 @@
 	/* Define get instance method */																									\
 	__attribute__((unused)) ClassName ClassName ## _getInstance (ClassPointer requesterClass __attribute__((unused)))					\
 	{																																	\
-		/* Check if the call has higher privileges */																					\
+		/* Check that the requester may get the instance */																			\
 		__SINGLETON_AUTHORIZATION_CHECK(ClassName)																						\
 																																		\
 		/* first check if not constructed yet */																						\
@@ -218,7 +244,7 @@
 	/* Define get instance method */																									\
 	__attribute__((unused)) ClassName ClassName ## _getInstance (ClassPointer requesterClass __attribute__((unused)))					\
 	{																																	\
-		/* Check if the call has higher privileges */																					\
+		/* Check that the requester may get the instance */																			\
 		__SINGLETON_AUTHORIZATION_CHECK(ClassName)																						\
 																																		\
 		/* first check if not constructed yet */																						\
@@ -247,8 +273,15 @@ static class Singleton : Object
 {
 	/// @publicsection
 
-	/// Secure the singleton classes.
+	/// Secure the singleton classes: register the authorization lists of core's singletons, then let the
+	/// platform (Hardware::secure) and the game (secureGameSingletons) register theirs. Non-release builds only.
 	static void secure();
 }
+
+/// Hook for the game to register authorization lists: for its own singletons, and additions to the engine's
+/// lists for the game's and its plugins' classes (e.g. Timer::secure(&MyGameTimerAuthorizedClasses)).
+/// The engine provides an empty default; a game that needs it defines this function. Lists must be const
+/// (they must live in ROM) and end with NULL.
+void secureGameSingletons(void);
 
 #endif

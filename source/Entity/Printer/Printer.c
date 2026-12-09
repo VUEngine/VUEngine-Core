@@ -904,7 +904,7 @@ void Printer::removedComponent(Component component __attribute__((unused)))
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void Printer::reset()
+void Printer::reset()
 {
 	this->activePrintingSprite = NULL;
 

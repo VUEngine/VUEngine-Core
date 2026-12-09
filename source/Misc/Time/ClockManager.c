@@ -31,7 +31,7 @@ friend class VirtualList;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void ClockManager::reset()
+void ClockManager::reset()
 {
 	if(isDeleted(this->clocks))
 	{
@@ -46,7 +46,7 @@ secure void ClockManager::reset()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void ClockManager::register(Clock clock)
+void ClockManager::register(Clock clock)
 {
 	if(isDeleted(this->clocks))
 	{
@@ -61,7 +61,7 @@ secure void ClockManager::register(Clock clock)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void ClockManager::unregister(Clock clock)
+void ClockManager::unregister(Clock clock)
 {
 	if(isDeleted(this->clocks))
 	{
@@ -73,7 +73,7 @@ secure void ClockManager::unregister(Clock clock)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void ClockManager::update(uint32 elapsedMilliseconds)
+void ClockManager::update(uint32 elapsedMilliseconds)
 {
 	if(isDeleted(this->clocks))
 	{

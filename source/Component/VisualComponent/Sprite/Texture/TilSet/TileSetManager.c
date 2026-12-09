@@ -54,7 +54,7 @@ static void TileSetManager::print(int32 x __attribute__((unused)), int32 y __att
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void TileSetManager::reset()
+void TileSetManager::reset()
 {
 	if(this->tileSets)
 	{
@@ -68,7 +68,7 @@ secure void TileSetManager::reset()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void TileSetManager::clearGraphicMemory()
+void TileSetManager::clearGraphicMemory()
 {
 	CACHE_RESET;
 
@@ -84,7 +84,7 @@ void TileSetManager::setDefragmentationDelay(int16 defragmentationDelay)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void TileSetManager::loadTileSets(const TileSetSpec** tileSetSpecs)
+void TileSetManager::loadTileSets(const TileSetSpec** tileSetSpecs)
 {
 	if(NULL != tileSetSpecs)
 	{
@@ -136,7 +136,7 @@ TileSet TileSetManager::getTileSet(const TileSetSpec* tileSetSpec)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure bool TileSetManager::releaseTileSet(TileSet tileSet)
+bool TileSetManager::releaseTileSet(TileSet tileSet)
 {
 	if(isDeleted(tileSet))
 	{
@@ -164,7 +164,7 @@ secure bool TileSetManager::releaseTileSet(TileSet tileSet)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void TileSetManager::defragment(bool deferred)
+void TileSetManager::defragment(bool deferred)
 {
 	if(1 < this->freedOffset)
 	{
@@ -319,7 +319,7 @@ TileSet TileSetManager::allocateTileSet(const TileSetSpec* tileSetSpec)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void TileSetManager::writeTileSets()
+void TileSetManager::writeTileSets()
 {
 	TileSetManager::defragment(this, false);
 

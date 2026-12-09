@@ -588,7 +588,7 @@ void VUEngine::endGameFrame()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-secure void VUEngine::run(GameState currentGameState)
+void VUEngine::run(GameState currentGameState)
 {
 	if(isDeleted(currentGameState))
 	{

@@ -11,6 +11,7 @@
 // INCLUDES
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+#include <AnimationController.h>
 #include <AnimationCoordinatorFactory.h>
 #include <AnimationInspectorState.h>
 #include <MutatorManager.h>
@@ -24,6 +25,7 @@
 #include <Clock.h>
 #include <ClockManager.h>
 #include <ColliderManager.h>
+#include <Debug.h>
 #include <DebugConfig.h>
 #include <DebugState.h>
 #include <FrameBuffers.h>
@@ -41,7 +43,6 @@
 #include <ParamTableManager.h>
 #include <Printer.h>
 #include <Profiler.h>
-#include <Rumble.h>
 #include <SoundManager.h>
 #include <SoundTrack.h>
 #include <SpriteManager.h>
@@ -71,30 +72,16 @@
 // CLASS' DATA
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+// Authorization lists of core's singletons: the classes (and their subclasses) that may get each instance.
+// The core owns the lists of every singleton it declares, including those the platform implements (DisplayUnit,
+// FrameBuffers, SoundUnit, Timer); Hardware::secure registers those the platform declares. Camera and VUEngine
+// are open to everybody.
 #ifndef __RELEASE
 
 const ClassPointer AnimationCoordinatorFactoryAuthorizedClasses[] =
 {
+	typeofclass(AnimationController),
 	typeofclass(Sprite),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer BgmapTextureManagerAuthorizedClasses[] =
-{
-	typeofclass(GameState),
-	typeofclass(Printer),
-	typeofclass(SpriteManager),
-	typeofclass(Stage),
-	typeofclass(Texture),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer CameraAuthorizedClasses[] =
-{
-	typeofclass(GameState),
-	typeofclass(Stage),
 	typeofclass(VUEngine),
 	NULL
 };
@@ -115,79 +102,19 @@ const ClassPointer ClockManagerAuthorizedClasses[] =
 	NULL
 };
 
-const ClassPointer CommunicationsAuthorizedClasses[] =
-{
-	typeofclass(Rumble),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer FrameBuffersAuthorizedClasses[] =
-{
-	typeofclass(Hardware),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer KeypadAuthorizedClasses[] =
-{
-	typeofclass(GameState),
-	typeofclass(Hardware),
-	typeofclass(ToolState),
-	typeofclass(VUEngine),
-	NULL
-};
-
 const ClassPointer MessageDispatcherAuthorizedClasses[] =
 {
 	typeofclass(GameState),
 	NULL
 };
 
-const ClassPointer ObjectTextureManagerAuthorizedClasses[] =
-{
-	typeofclass(Texture),
-	NULL
-};
-
-const ClassPointer ParamTableManagerAuthorizedClasses[] =
-{
-	typeofclass(BgmapSprite),
-	typeofclass(GameState),
-	typeofclass(MBgmapSprite),
-	typeofclass(Printer),
-	typeofclass(SpriteManager),
-	NULL
-};
-
 const ClassPointer PrintingAuthorizedClasses[] =
 {
-	typeofclass(SpriteManager),
-	NULL
-};
-
-const ClassPointer RumbleAuthorizedClasses[] =
-{
-	typeofclass(Hardware),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer SoundManagerAuthorizedClasses[] =
-{
-	typeofclass(GameState),
 #ifdef __TOOLS
+	typeofclass(Debug),
 	typeofclass(SoundTest),
 #endif
-	typeofclass(Timer),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer SRAMAuthorizedClasses[] =
-{
-	typeofclass(Hardware),
-	typeofclass(VUEngine),
+	typeofclass(SpriteManager),
 	NULL
 };
 
@@ -199,22 +126,9 @@ const ClassPointer StopwatchManagerAuthorizedClasses[] =
 	NULL
 };
 
-const ClassPointer TimerAuthorizedClasses[] =
+const ClassPointer FrameBuffersAuthorizedClasses[] =
 {
-#ifdef __TOOLS
-	typeofclass(SoundTest),
-#endif
 	typeofclass(Hardware),
-	typeofclass(VUEngine),
-	NULL
-};
-
-const ClassPointer DisplayUnitAuthorizedClasses[] =
-{
-	typeofclass(Communications),
-	typeofclass(GameState),
-	typeofclass(Hardware),
-	typeofclass(SpriteManager),
 	typeofclass(VUEngine),
 	NULL
 };
@@ -228,8 +142,30 @@ const ClassPointer SoundUnitAuthorizedClasses[] =
 	NULL
 };
 
-const ClassPointer VUEngineAuthorizedClasses[] =
+// Not registered (these singletons aren't secured)
+const ClassPointer SoundManagerAuthorizedClasses[] =
 {
+	typeofclass(GameState),
+#ifdef __TOOLS
+	typeofclass(SoundTest),
+const ClassPointer CommunicationsAuthorizedClasses[] =
+{
+	typeofclass(VUEngine),
+	NULL
+};
+
+const ClassPointer KeypadAuthorizedClasses[] =
+{
+	typeofclass(GameState),
+	typeofclass(Hardware),
+	typeofclass(ToolState),
+	typeofclass(VUEngine),
+	NULL
+};
+
+#endif
+	typeofclass(Timer),
+	typeofclass(VUEngine),
 	NULL
 };
 
@@ -245,23 +181,23 @@ static void Singleton::secure()
 {
 #ifndef __RELEASE
 	AnimationCoordinatorFactory::secure(&AnimationCoordinatorFactoryAuthorizedClasses);
-	Camera::secure(&CameraAuthorizedClasses);
 	TileSetManager::secure(&TileSetManagerAuthorizedClasses);
 	ClockManager::secure(&ClockManagerAuthorizedClasses);
-//	Communications::secure(&CommunicationsAuthorizedClasses);
-	FrameBuffers::secure(&FrameBuffersAuthorizedClasses);
-//	Keypad::secure(&KeypadAuthorizedClasses);
 	MessageDispatcher::secure(&MessageDispatcherAuthorizedClasses);
-	Printer::secure(&PrintingAuthorizedClasses);
-
-//	Rumble::secure(&RumbleAuthorizedClasses);
-	SRAM::secure(&SRAMAuthorizedClasses);
 	StopwatchManager::secure(&StopwatchManagerAuthorizedClasses);
-	Timer::secure(&TimerAuthorizedClasses);
-	DisplayUnit::secure(&DisplayUnitAuthorizedClasses);	
+	FrameBuffers::secure(&FrameBuffersAuthorizedClasses);
 	SoundUnit::secure(&SoundUnitAuthorizedClasses);
-	VUEngine::secure(&VUEngineAuthorizedClasses);
+
+	// Then the singletons the platform declares, and the game's (and additions to the lists above)
+	Hardware::secure();
+	secureGameSingletons();
 #endif
 }
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+/// Default for games that don't register any authorization list
+__attribute__((weak)) void secureGameSingletons(void)
+{}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
