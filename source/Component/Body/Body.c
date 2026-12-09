@@ -410,6 +410,9 @@ void Body::refreshGravity()
 		__Y_AXIS & this->axisSubjectToGravity ? _gravity.y : 0,
 		__Z_AXIS & this->axisSubjectToGravity ? _gravity.z : 0,
 	};
+
+	// Without contacts, friction depends on the weight, so it changes with gravity
+	Body::refreshFriction(this);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -1507,6 +1510,9 @@ void Body::clearNormalOnAxis(uint16 axis __attribute__ ((unused)))
 			delete this->normals;
 			this->normals = NULL;
 			this->totalNormal = Vector3D::zero();
+
+			// No contacts left: friction no longer comes from the normal, but from the weight (air, water...)
+			Body::computeFrictionForceMagnitude(this, _frictionCoefficient);
 		}
 		else if(computeTotalNormal)
 		{

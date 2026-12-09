@@ -245,7 +245,8 @@ class Body : Component
 	/// @param axises: Axises on which gravity must start to act
 	void applyGravity(uint16 axises);
 
-	/// Recompute the cached gravity from the world's gravity and the axises subject to it.
+	/// Recompute the cached gravity from the world's gravity and the axises subject to it, and the friction
+	/// force, which depends on the weight when the body touches nothing.
 	void refreshGravity();
 
 	/// Recompute the cached friction force from the world's friction coefficient.
