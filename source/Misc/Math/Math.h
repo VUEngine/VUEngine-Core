@@ -57,19 +57,25 @@ extern uint32 _gameRandomSeed __INITIALIZED_GLOBAL_DATA_SECTION_ATTRIBUTE;
 #define __FIX19_13_MAXIMUM_VALUE_TO_I					((1 << (19 - 1)) - 1)
 #define __FIX19_13_MAXIMUM_VALUE						(__I_TO_FIX19_13(__FIX19_13_MAXIMUM_VALUE_TO_I))
 
-// Round functions
-#define __F_ROUND(n)									(int32)((n) + 0.5f)
-#define __F_FLOOR(n)									(int32)((n) - 0.5f)
-#define __F_CEIL(n)										(int32)((n) + 0.5f)
+// Float to integer conversions that give the same result whatever a cast from float to integer does.
+// C casts truncate, but the V810 toolchain compiles runtime casts to cvt.sw, which rounds to nearest (casts of
+// constants are folded by the compiler, which truncates). Each macro corrects the cast's result, so it is right
+// either way, and it stays a constant expression for constant arguments, usable in static initializers.
+// The argument is evaluated more than once.
+#define __F_FLOOR(n)									((int32)(n) - (((float)(int32)(n)) > (n) ? 1 : 0))
+#define __F_CEIL(n)										((int32)(n) + (((float)(int32)(n)) < (n) ? 1 : 0))
+#define __F_TRUNC(n)									(0 > (n) ? __F_CEIL(n) : __F_FLOOR(n))
+// Rounds to the nearest integer; halves round up (towards positive infinity)
+#define __F_ROUND(n)									__F_FLOOR((n) + 0.5f)
 
-// Convert a float to fixed point and back
-#define __F_TO_FIX7_9(n)								(fix7_9)		((n) 	* 512.0f + 0.5f)
-#define __F_TO_FIX7_9_EXT(n)							(fix7_9_ext)	((n) 	* 512.0f + 0.5f)
-#define __F_TO_FIX13_3(n)								(fix13_3)		((n) 	* 8.0f + 0.5f)
-#define __F_TO_FIX10_6(n)								(fix10_6)		((n) 	* 64.0f + 0.5f)
-#define __F_TO_FIX10_6_EXT(n)							(fix10_6_ext)	((n) 	* 64.0f + 0.5f)
-#define __F_TO_FIX19_13(n)								(fix19_13)		((n) 	* 8192.0f + 0.5f)
-#define __F_TO_FIX17_15(n)								(fix17_15)		((n) 	* 32768.0f + 0.5f)
+// Convert a float to fixed point (to the nearest unit) and back
+#define __F_TO_FIX7_9(n)								(fix7_9)		__F_ROUND((n) * 512.0f)
+#define __F_TO_FIX7_9_EXT(n)							(fix7_9_ext)	__F_ROUND((n) * 512.0f)
+#define __F_TO_FIX13_3(n)								(fix13_3)		__F_ROUND((n) * 8.0f)
+#define __F_TO_FIX10_6(n)								(fix10_6)		__F_ROUND((n) * 64.0f)
+#define __F_TO_FIX10_6_EXT(n)							(fix10_6_ext)	__F_ROUND((n) * 64.0f)
+#define __F_TO_FIX19_13(n)								(fix19_13)		__F_ROUND((n) * 8192.0f)
+#define __F_TO_FIX17_15(n)								(fix17_15)		__F_ROUND((n) * 32768.0f)
 
 #define __FIX7_9_TO_F(n)								(float)((n) / 512.0f)
 #define __FIX7_9_EXT_TO_F(n)							(float)((n) / 512.0f)
@@ -368,7 +374,7 @@ static class Math : Object
 	/// Check if the provided numbers have equal sign.
 	/// @param a: First number
 	/// @param b: Second number
-	/// @return True if the provided numbers have equal sign; false otherwise
+	/// @return True if the provided numbers have equal sign (zero counts as positive); false otherwise
 	static inline int32 haveEqualSign(int32 a, int32 b);
 
 	/// Compute the number of digits that the provided number has.
@@ -430,7 +436,7 @@ static inline int32 Math::abs(int32 number)
 
 static inline float Math::floor(float number) 
 {
-	return (float)((long)(number * 2 + 0.5f) >> 1);
+	return (float)__F_FLOOR(number);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -482,11 +488,12 @@ static inline fixed_t Math::squareRootFixed(fixed_ext_t radicand)
 	y = *(float*)&i;
 	y = y * (1.5F - ( x * y * y ));
 
+	// Rounded explicitly: the cast alone would truncate on some platforms and round on others (see __F_FLOOR)
 #if __FIXED_POINT_TYPE == 13
-	return (fixed_t)(90.6f * radicandHelper * y );
+	return (fixed_t)__F_ROUND(90.6f * radicandHelper * y);
 #else 
 #if __FIXED_POINT_TYPE == 6
-	return (fixed_t)(8 * radicandHelper * y);
+	return (fixed_t)__F_ROUND(8 * radicandHelper * y);
 #else
 	return (fixed_t)__F_TO_FIXED(radicandHelper * y);
 #endif
@@ -519,7 +526,8 @@ static inline int32 Math::random(uint32 seed, int32 range)
 
 static inline int32 Math::haveEqualSign(int32 a, int32 b)
 {
-	return (0 == (a & b)) || ((a & (1 << sizeof(int32))) == (b & (1 << sizeof(int32))));
+	// Zero counts as positive
+	return (0 <= a) == (0 <= b);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

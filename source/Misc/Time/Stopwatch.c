@@ -100,7 +100,7 @@ float Stopwatch::lap()
 
 	this->previousTimerCounter = currentTimerCounter;
 
-	this->milliSeconds += elapsedTime;
+	this->milliSeconds = __F_ROUND(this->milliSeconds + elapsedTime);
 
 	Timer::enable(Timer::getInstance());
 

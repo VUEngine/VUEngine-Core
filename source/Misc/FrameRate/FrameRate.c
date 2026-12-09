@@ -135,7 +135,7 @@ void FrameRate::print(int32 x, int32 y)
 	}
 	else
 	{
-		Printer::int32(((float)this->totalFPS / this->seconds) + 0.5f, x + 20, y, NULL);		
+		Printer::int32(__F_ROUND((float)this->totalFPS / this->seconds), x + 20, y, NULL);		
 	}
 }
 

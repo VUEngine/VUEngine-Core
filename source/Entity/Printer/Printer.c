@@ -232,7 +232,7 @@ static void Printer::float(float value, uint8 x, uint8 y, int32 precision, const
 	}
 
 	// Get integral part
-	int32 floorValue = ((int32)(value * 10)) / 10;
+	int32 floorValue = __F_FLOOR(value);
 	char* integer = Utilities::itoa(floorValue, 10, Math::getDigitsCount(floorValue));
 
 	// Save it right away
@@ -251,7 +251,7 @@ static void Printer::float(float value, uint8 x, uint8 y, int32 precision, const
 	decimalValue *= decMultiplier; 
 
 	int32 zeros = 0;
-	int32 flooredDecimalValue = (int32)Math::floor(decimalValue);
+	int32 flooredDecimalValue = __F_FLOOR(decimalValue);
 
 	while(10 <= decMultiplier)
 	{
@@ -268,7 +268,7 @@ static void Printer::float(float value, uint8 x, uint8 y, int32 precision, const
 
 	if(decimals <= precision && zeros < precision)
 	{
-		long roundedDecimalValue = (int32)(decimalValue * 10) / 10;
+		long roundedDecimalValue = __F_FLOOR(decimalValue);
 
 		if(0 == roundedDecimalValue)
 		{
@@ -278,7 +278,7 @@ static void Printer::float(float value, uint8 x, uint8 y, int32 precision, const
 		{
 			int32 totalDecimalDigits = Math::getDigitsCount(roundedDecimalValue);
 
-			char* decimalString = Utilities::itoa((int32)(decimalValue * 10) / 10, 10, totalDecimalDigits);
+			char* decimalString = Utilities::itoa(roundedDecimalValue, 10, totalDecimalDigits);
 
 			int32 j = 0;
 

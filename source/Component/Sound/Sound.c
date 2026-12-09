@@ -855,7 +855,7 @@ void Sound::printPlaybackTime(int32 x, int32 y)
 
 	float elapsedTicksPercentage = SoundTrack::getElapsedTicksPercentage(this->mainSoundTrack);
 	
-	uint32 currentSecond = elapsedTicksPercentage * this->totalPlaybackMilliseconds / __MILLISECONDS_PER_SECOND;
+	uint32 currentSecond = __F_FLOOR(elapsedTicksPercentage * this->totalPlaybackMilliseconds / __MILLISECONDS_PER_SECOND);
 
 	if(previousSecond > currentSecond)
 	{
@@ -892,7 +892,7 @@ void Sound::printPlaybackProgress(int32 x, int32 y, int32 width)
 		elapsedTicksPercentage = 1;		
 	}
 
-	uint32 position = elapsedTicksPercentage * width;
+	uint32 position = __F_FLOOR(elapsedTicksPercentage * width);
 
 	for(uint16 i = 0; i < width; i++)
 	{
