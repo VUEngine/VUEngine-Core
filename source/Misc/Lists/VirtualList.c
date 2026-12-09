@@ -100,6 +100,13 @@ VirtualNode VirtualList::find(const void* const data)
 
 VirtualNode VirtualList::getNode(int32 item)
 {
+	NM_ASSERT(0 <= item, "VirtualList::getNode: negative index");
+
+	if(0 > item)
+	{
+		return NULL;
+	}
+
 	int32 counter = 0;
 
 	int32 listSize = VirtualList::getCount(this);
@@ -176,7 +183,9 @@ void* VirtualList::getDataAtIndex(int32 position)
 
 	int32 counter = 0;
 
-	if(position < 0)
+	NM_ASSERT(0 <= position, "VirtualList::getDataAtIndex: negative index");
+
+	if(0 > position)
 	{
 		return NULL;
 	}
@@ -284,14 +293,16 @@ VirtualNode VirtualList::pushBack(void* data)
 
 VirtualNode VirtualList::insertAfter(VirtualNode node, void* data)
 {
-	if(!VirtualList::checkThatNodeIsPresent(this, node))
+	NM_ASSERT(NULL != data, "VirtualList::insertAfter: null data");
+
+	if(NULL == data || !VirtualList::checkThatNodeIsPresent(this, node))
 	{
 		return NULL;
 	}
 
 	VirtualNode newNode = NULL;
 
-	if(NULL == node || node == this->tail)
+	if(node == this->tail)
 	{
 		VirtualList::pushBack(this, data);
 
@@ -325,14 +336,16 @@ VirtualNode VirtualList::insertAfter(VirtualNode node, void* data)
 
 VirtualNode VirtualList::insertBefore(VirtualNode node, void* data)
 {
-	if(!VirtualList::checkThatNodeIsPresent(this, node))
+	NM_ASSERT(NULL != data, "VirtualList::insertBefore: null data");
+
+	if(NULL == data || !VirtualList::checkThatNodeIsPresent(this, node))
 	{
 		return NULL;
 	}
 
 	VirtualNode newNode = NULL;
 
-	if(NULL == node || node == this->head)
+	if(node == this->head)
 	{
 		VirtualList::pushFront(this, data);
 
@@ -427,28 +440,66 @@ void* VirtualList::popBack()
 
 bool VirtualList::removeNode(VirtualNode node)
 {
-#ifndef __ENABLE_PROFILER
-#ifndef __RELEASE
-	// If node isn't null
-	if(VirtualList::checkThatNodeIsPresent(this, node))
+	if(!VirtualList::checkThatNodeIsPresent(this, node))
 	{
-		return VirtualList::doRemoveNode(this, node);
+		return false;
 	}
 
-	return false;
-#else
-	return VirtualList::doRemoveNode(this, node);
-#endif
-#else
-	return VirtualList::doRemoveNode(this, node);
-#endif
+	// If the node is the head of the list
+	if(node == this->head)
+	{
+		if(NULL != node->next)
+		{
+			// Move head to next element
+			this->head = node->next;
+
+			// Move head's previous pointer
+			this->head->previous = NULL;
+		}
+		else
+		{
+			// Set head
+			this->head = this->tail = NULL;
+		}
+	}
+	else
+	{
+		// If node is the last in the list
+		if(node == this->tail)
+		{
+			this->tail->previous->next = NULL;
+
+			// Set the tail
+			this->tail = this->tail->previous;
+		}
+		else
+		{
+			// Join the previous and next nodes
+			node->previous->next = node->next;
+
+			node->next->previous = node->previous;
+		}
+	}
+
+	// Free dynamic memory
+	delete node;
+
+	return true;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
 bool VirtualList::removeData(const void* const data)
 {
-	return VirtualList::doRemoveNode(this, VirtualList::find(this, data));
+	VirtualNode node = VirtualList::find(this, data);
+
+	// Data that isn't in the list is a legitimate request, not a contract violation: answer false
+	if(NULL == node)
+	{
+		return false;
+	}
+
+	return VirtualList::removeNode(this, node);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -485,6 +536,15 @@ void VirtualList::reverse()
 
 void VirtualList::copy(VirtualList sourceList)
 {
+	NM_ASSERT(!isDeleted(sourceList), "VirtualList::copy: null source list");
+	NM_ASSERT(this != sourceList, "VirtualList::copy: copying a list onto itself");
+
+	// Copying onto itself would clear the list first, losing its data
+	if(isDeleted(sourceList) || this == sourceList)
+	{
+		return;
+	}
+
 #ifdef __DEBUG
 	int32 counter = 0;
 #endif
@@ -554,57 +614,6 @@ void VirtualList::deleteData()
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PRIVATE METHODS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-bool VirtualList::doRemoveNode(VirtualNode node)
-{
-	if(NULL == node)
-	{
-		return false;
-	}
-
-	// If the node is the head of the list
-	if(node == this->head)
-	{
-		if(NULL != node->next)
-		{
-			// Move head to next element
-			this->head = node->next;
-
-			// Move head's previous pointer
-			this->head->previous = NULL;
-		}
-		else
-		{
-			// Set head
-			this->head = this->tail = NULL;
-		}
-	}
-	else
-	{
-		// If node is the last in the list
-		if(node == this->tail)
-		{
-			this->tail->previous->next = NULL;
-
-			// Set the tail
-			this->tail = this->tail->previous;
-		}
-		else
-		{
-			// Join the previous and next nodes
-			node->previous->next = node->next;
-
-			node->next->previous = node->previous;
-		}
-	}
-
-	// Free dynamic memory
-	delete node;
-
-	return true;
-}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 

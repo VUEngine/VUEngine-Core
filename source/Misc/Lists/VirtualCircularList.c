@@ -112,6 +112,13 @@ VirtualNode VirtualCircularList::find(const void* const data)
 
 VirtualNode VirtualCircularList::getNode(int32 item)
 {
+	NM_ASSERT(0 <= item, "VirtualCircularList::getNode: negative index");
+
+	if(0 > item)
+	{
+		return NULL;
+	}
+
 	int32 counter = 0;
 
 	int32 listSize = VirtualCircularList::getCount(this);
@@ -248,6 +255,13 @@ int32 VirtualCircularList::getCount()
 
 VirtualNode VirtualCircularList::pushFront(void* data)
 {
+	NM_ASSERT(NULL != data, "VirtualCircularList::pushFront: null data");
+
+	if(NULL == data)
+	{
+		return NULL;
+	}
+
 	VirtualNode newNode = new VirtualNode(data);
 
 	// Set previous if list isn't empty
@@ -281,6 +295,13 @@ VirtualNode VirtualCircularList::pushFront(void* data)
 
 VirtualNode VirtualCircularList::pushBack(void* data)
 {
+	NM_ASSERT(NULL != data, "VirtualCircularList::pushBack: null data");
+
+	if(NULL == data)
+	{
+		return NULL;
+	}
+
 	VirtualNode newNode = new VirtualNode(data);
 
 	// Set previous if list isn't empty
@@ -314,14 +335,16 @@ VirtualNode VirtualCircularList::pushBack(void* data)
 
 VirtualNode VirtualCircularList::insertAfter(VirtualNode node, void* data)
 {
-	if(!VirtualCircularList::checkThatNodeIsPresent(this, node))
+	NM_ASSERT(NULL != data, "VirtualCircularList::insertAfter: null data");
+
+	if(NULL == data || !VirtualCircularList::checkThatNodeIsPresent(this, node))
 	{
 		return NULL;
 	}
 
 	VirtualNode newNode = NULL;
 
-	if(!node || node == this->tail)
+	if(node == this->tail)
 	{
 		VirtualCircularList::pushBack(this, data);
 
@@ -356,14 +379,16 @@ VirtualNode VirtualCircularList::insertAfter(VirtualNode node, void* data)
 
 VirtualNode VirtualCircularList::insertBefore(VirtualNode node, void* data)
 {
-	if(!VirtualCircularList::checkThatNodeIsPresent(this, node))
+	NM_ASSERT(NULL != data, "VirtualCircularList::insertBefore: null data");
+
+	if(NULL == data || !VirtualCircularList::checkThatNodeIsPresent(this, node))
 	{
 		return NULL;
 	}
 
 	VirtualNode newNode = NULL;
 
-	if(NULL == node || node == this->head)
+	if(node == this->head)
 	{
 		VirtualCircularList::pushFront(this, data);
 
@@ -500,8 +525,6 @@ bool VirtualCircularList::removeNode(VirtualNode node)
 		return true;
 	}
 
-	NM_ASSERT(false, "VirtualCircularList::removeNode: removing invalid node");
-
 	return false;
 }
 
@@ -509,7 +532,15 @@ bool VirtualCircularList::removeNode(VirtualNode node)
 
 bool VirtualCircularList::removeData(const void* const data)
 {
-	return VirtualCircularList::removeNode(this, VirtualCircularList::find(this, data));
+	VirtualNode node = VirtualCircularList::find(this, data);
+
+	// Data that isn't in the list is a legitimate request, not a contract violation: answer false
+	if(NULL == node)
+	{
+		return false;
+	}
+
+	return VirtualCircularList::removeNode(this, node);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -546,6 +577,15 @@ void VirtualCircularList::reverse()
 
 void VirtualCircularList::copy(VirtualCircularList sourceList)
 {
+	NM_ASSERT(!isDeleted(sourceList), "VirtualCircularList::copy: null source list");
+	NM_ASSERT(this != sourceList, "VirtualCircularList::copy: copying a list onto itself");
+
+	// Copying onto itself would clear the list first, losing its data
+	if(isDeleted(sourceList) || this == sourceList)
+	{
+		return;
+	}
+
 #ifdef __DEBUG
 	int32 counter = 0;
 #endif
@@ -635,8 +675,9 @@ void VirtualCircularList::deleteData()
 
 bool VirtualCircularList::checkThatNodeIsPresent(VirtualNode node)
 {
-	if(!node)
+	if(NULL == node)
 	{
+		NM_ASSERT(false, "VirtualCircularList::checkThatNodeIsPresent: NULL node");
 		return false;
 	}
 
@@ -659,6 +700,7 @@ bool VirtualCircularList::checkThatNodeIsPresent(VirtualNode node)
 		while(auxNode != this->head);
 	}
 
+	NM_ASSERT(false, "VirtualCircularList::checkThatNodeIsPresent: node not found");
 	return false;
 }
 
