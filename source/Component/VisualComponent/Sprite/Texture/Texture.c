@@ -33,6 +33,30 @@ friend class VirtualNode;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+static uint32 Texture::getFramesPerRow(const TextureSpec* textureSpec)
+{
+	if(NULL == textureSpec || 0 == textureSpec->cols || Texture::isSpecSingleFrame(textureSpec))
+	{
+		return 1;
+	}
+
+	uint32 maximumNumberOfFrames = 64 / textureSpec->cols;
+
+	if(0 == maximumNumberOfFrames)
+	{
+		return 1;
+	}
+
+	if(maximumNumberOfFrames > textureSpec->numberOfFrames)
+	{
+		return textureSpec->numberOfFrames;
+	}
+
+	return maximumNumberOfFrames;
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 static uint32 Texture::getTotalCols(TextureSpec* textureSpec)
 {
 	if(NULL == textureSpec->tileSetSpec)
@@ -40,19 +64,7 @@ static uint32 Texture::getTotalCols(TextureSpec* textureSpec)
 		return 0;
 	}
 
-	if(!Texture::isSpecSingleFrame(textureSpec))
-	{
-		uint32 maximumNumberOfFrames = 64 / textureSpec->cols;
-
-		if(maximumNumberOfFrames > textureSpec->numberOfFrames)
-		{
-			return textureSpec->numberOfFrames * textureSpec->cols;
-		}
-
-		return maximumNumberOfFrames * textureSpec->cols;	
-	}
-
-	return textureSpec->cols;
+	return Texture::getFramesPerRow(textureSpec) * textureSpec->cols;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -66,12 +78,12 @@ static uint32 Texture::getTotalRows(TextureSpec* textureSpec)
 
 	if(!Texture::isSpecSingleFrame(textureSpec))
 	{
-		int16 allocableFrames = 64 / textureSpec->cols;
-		int16 neededRows = 
-			__FIXED_TO_I(__FIXED_DIV(__I_TO_FIXED(textureSpec->numberOfFrames), __I_TO_FIXED(allocableFrames)) + __05F_FIXED) - 1;
+		uint32 framesPerRow = Texture::getFramesPerRow(textureSpec);
 
-		// Return the total number of chars
-		return textureSpec->rows + textureSpec->rows * (0 < neededRows ? neededRows : 0);
+		// Round up: a partially filled last row still needs a full row of frames
+		uint32 neededRows = (textureSpec->numberOfFrames + framesPerRow - 1) / framesPerRow;
+
+		return textureSpec->rows * neededRows;
 	}
 
 	return textureSpec->rows;

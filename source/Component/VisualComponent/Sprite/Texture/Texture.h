@@ -123,6 +123,14 @@ abstract class Texture : Object
 	/// Flag to signal that the texture needs to update DRAM in the next render cycle
 	bool update;
 
+	/// @publicsection
+
+	/// Retrieve how many frames of a multiframe texture are laid out side by side in each row of its allocated
+	/// area. Frame N lives at column (N % framesPerRow) * cols and row (N / framesPerRow) * rows of that area.
+	/// @param textureSpec: Spec of which to compute the number of frames per row
+	/// @return Number of frames per row (1 for single frame textures)
+	static uint32 getFramesPerRow(const TextureSpec* textureSpec);
+
 	/// Retrieve the total horizontal size of the textures defined by the provided spec.
 	/// @param textureSpec: Spec of which to compute the horizontal size
 	/// @return Total horizontal size of the textures defined by the provided spec
@@ -132,8 +140,6 @@ abstract class Texture : Object
 	/// @param textureSpec: Spec of which to compute the vertical size
 	/// @return Total vertical size of the textures defined by the provided spec
 	static uint32 getTotalRows(TextureSpec* textureSpec);
-
-	/// @publicsection
 
 	/// Class' constructor
 	/// @param textureSpec: Specification that determines how to configure the texture
