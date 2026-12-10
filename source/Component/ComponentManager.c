@@ -48,6 +48,13 @@ static Component ComponentManager::createComponent(Entity owner, const Component
 {
 	if(NULL == componentSpec)
 	{
+		NM_ASSERT(false, "ComponentManager::createComponent: NULL spec");
+		return NULL;
+	}
+
+	// The owner has the last word, before anything is created (an entity has a single body, for example)
+	if(!isDeleted(owner) && !Entity::acceptsComponent(owner, componentSpec))
+	{
 		return NULL;
 	}
 
@@ -60,14 +67,7 @@ static Component ComponentManager::createComponent(Entity owner, const Component
 		return NULL;
 	}
 
-	Component component = ComponentManager::allocateComponent(componentManager, owner, componentSpec);
-
-	if(!isDeleted(component) && !isDeleted(owner))
-	{
-		Entity::addedComponent(owner, component);
-	}
-
-	return component;
+	return ComponentManager::allocateComponent(componentManager, owner, componentSpec);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -83,8 +83,15 @@ static void ComponentManager::destroyComponent(Entity owner, Component component
 
 	NM_ASSERT(__GET_CAST(Component, component), "ComponentManager::destroyComponent: trying to destroy a non component");
 
+	// Already on its way out (removed twice before the purge, for example): nothing left to do
+	if(component->deleteMe)
+	{
+		return;
+	}
+
 	if(owner != component->owner)
 	{
+		NM_ASSERT(false, "ComponentManager::destroyComponent: the component belongs to another owner");
 		return;
 	}
 
@@ -93,11 +100,6 @@ static void ComponentManager::destroyComponent(Entity owner, Component component
 	if(kComponentTypes <= componentType)
 	{
 		return;
-	}
-
-	if(!isDeleted(owner))
-	{
-		Entity::removedComponent(owner, component);
 	}
 
 	ComponentManager componentManager = ComponentManager::getManager(componentType);
@@ -116,6 +118,7 @@ static Component ComponentManager::addComponent(Entity owner, const ComponentSpe
 {
 	if(isDeleted(owner))
 	{
+		NM_ASSERT(false, "ComponentManager::addComponent: NULL owner");
 		return NULL;
 	}
 
@@ -126,16 +129,6 @@ static Component ComponentManager::addComponent(Entity owner, const ComponentSpe
 
 static void ComponentManager::removeComponent(Entity owner, Component component)
 {
-	if(isDeleted(component))
-	{
-		return;
-	}
-
-	if(owner != component->owner)
-	{
-		return;
-	}
-
 	ComponentManager::destroyComponent(owner, component);
 }
 
@@ -209,6 +202,12 @@ static void ComponentManager::removeComponents(Entity owner, uint32 componentTyp
 
 static void ComponentManager::createComponents(Entity owner, ComponentSpec** componentSpecs)
 {
+	if(NULL == componentSpecs)
+	{
+		NM_ASSERT(false, "ComponentManager::createComponents: NULL specs");
+		return;
+	}
+
 	for(int32 i = 0; NULL != componentSpecs[i] && NULL != componentSpecs[i]->allocator; i++)
 	{
 		ComponentManager::addComponent(owner, componentSpecs[i]);
@@ -241,7 +240,7 @@ static void ComponentManager::destroyComponents(Entity owner)
 
 		if(NULL == componentManager)
 		{
-			return;
+			continue;
 		}
 
 		for(VirtualNode node = componentManager->components->head, nextNode = NULL; NULL != node; node = nextNode)
@@ -264,8 +263,9 @@ static void ComponentManager::destroyComponents(Entity owner)
 
 static Component ComponentManager::getComponentAtIndex(Entity owner, uint32 componentType, int16 componentIndex)
 {
-	if(kComponentTypes <= componentType || 0 > componentIndex)
+	if(0 > componentIndex)
 	{
+		NM_ASSERT(false, "ComponentManager::getComponentAtIndex: negative index");
 		return NULL;
 	}
 
@@ -296,8 +296,9 @@ static Component ComponentManager::getComponentAtIndex(Entity owner, uint32 comp
 
 static void ComponentManager::getComponents(Entity owner, uint32 componentType, VirtualList components)
 {
-	if(NULL == components || NULL == components)
+	if(NULL == components)
 	{
+		NM_ASSERT(false, "ComponentManager::getComponents: NULL list to fill");
 		return;
 	}
 
@@ -323,8 +324,9 @@ static void ComponentManager::getComponents(Entity owner, uint32 componentType, 
 
 static bool ComponentManager::getComponentsOfClass(Entity owner, ClassPointer classPointer, VirtualList components, uint32 componentType)
 {
-	if(kComponentTypes <= componentType)
+	if(isDeleted(components))
 	{
+		NM_ASSERT(false, "ComponentManager::getComponentsOfClass: NULL list to fill");
 		return false;
 	}
 
@@ -766,11 +768,6 @@ Component ComponentManager::allocateComponent(Entity owner, const ComponentSpec*
 		return NULL;
 	}
 
-	if(!isDeleted(owner))
-	{
-		Entity::clearComponentLists(owner, componentSpec->componentType);
-	}
-
 	Component component = ComponentManager::create(this, owner, componentSpec);
 
 	if(!isDeleted(component))
@@ -778,6 +775,11 @@ Component ComponentManager::allocateComponent(Entity owner, const ComponentSpec*
 		if(!VirtualList::find(this->components, component))
 		{
 			VirtualList::pushBack(this->components, component);
+		}
+
+		if(!isDeleted(owner))
+		{
+			Entity::addedComponent(owner, component);
 		}
 	}
 
@@ -795,12 +797,15 @@ void ComponentManager::releaseComponent(Entity owner, Component component)
 
 	component->deleteMe = true;
 
-	if(isDeleted(owner) || NULL == component->componentSpec || kComponentTypes <= component->componentSpec->componentType)
+	if(NULL == component->componentSpec || kComponentTypes <= component->componentSpec->componentType)
 	{
 		return;
 	}
 
-	Entity::clearComponentLists(owner, component->componentSpec->componentType);
+	if(!isDeleted(owner))
+	{
+		Entity::removedComponent(owner, component);
+	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

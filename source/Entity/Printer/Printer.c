@@ -378,7 +378,7 @@ static void Printer::addSprite()
 
 	PrintingSprite::setPosition(printer->activePrintingSprite, &position);
 
-	Printer::clearComponentLists(printer, kSpriteComponent);
+	Printer::clearComponentsCache(printer, kSpriteComponent);
 
 	Printer::fireEvent(printer, kEventFontRewritten);
 }

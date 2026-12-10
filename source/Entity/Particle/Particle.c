@@ -60,6 +60,8 @@ void Particle::destructor()
 
 void Particle::removedComponent(Component component)
 {
+	Base::removedComponent(this, component);
+
 	if(VisualComponent::safeCast(component) == this->visualComponent)
 	{
 		this->visualComponent = NULL;

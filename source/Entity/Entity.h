@@ -35,6 +35,15 @@ class VirtualList;
 /// Inherits from ListenerObject
 ///
 /// Defines objects that occupy a place in 3D space.
+/// Components: the component managers own the components; an entity caches, per type, a list of its own
+/// (getComponents) and its body, and is notified of each component added or removed (addedComponent,
+/// removedComponent), and keeps both up to date itself. Removal is deferred: a removed component is
+/// marked, and its manager deletes it on its next purge; removing it again before that does nothing.
+/// Contract: a precondition violation (a NULL spec or component, a component of another entity, a second
+/// body, an invalid component type, a negative index, a NULL list to fill) is reported with NM_ASSERT in
+/// non-release builds, and refused safely in every build (NULL or false, and the components are left as they
+/// were). Asking for something that isn't there (an index past the end, a type without components, moving an
+/// entity without a body) is not a violation: the answer is NULL, 0 or false.
 abstract class Entity : ListenerObject
 {
 	/// @protectedsection
@@ -62,17 +71,18 @@ abstract class Entity : ListenerObject
 	/// @return True if the telegram was processed
 	override bool handleMessage(Telegram telegram);
 
-	/// Clear the linked lists of components.
-	/// @param componentType: Type of components whose lists must be cleard
-	void clearComponentLists(uint32 componentType);
+	/// Free the cached lists of components (getComponents rebuilds them on demand).
+	/// @param componentType: Type of components whose list must be freed (kComponentTypes: all of them)
+	void clearComponentsCache(uint32 componentType);
 
 	/// Attach a new component to the entity and configure it with the provided spec.
-	/// @param componentSpec: Specification to be used to configure the new component
-	/// @return Added component
+	/// @param componentSpec: Specification to be used to configure the new component (not NULL)
+	/// @return Added component (NULL if the entity refused it: see acceptsComponent)
 	Component addComponent(const ComponentSpec* componentSpec);
 
-	/// Remove a component from the entity.
-	/// @param component: Component to remove
+	/// Remove a component from the entity. It is deleted on its manager's next purge; removing it again
+	/// before that does nothing.
+	/// @param component: Component to remove (not NULL; one of this entity's)
 	void removeComponent(Component component);
 
 	/// Attach a new components to the entity and configure it with the provided specs.
@@ -86,19 +96,23 @@ abstract class Entity : ListenerObject
 
 	/// Retrieve a component of the given type at the desired position.
 	/// @param componentType: Type of components to add
-	/// @param componentIndex: Component's index according to their order of creation
-	/// @return Component at the provided index position
+	/// @param componentIndex: Component's index according to their order of creation (not negative)
+	/// @return Component at the provided index position (NULL if there are fewer components)
 	Component getComponentAtIndex(uint32 componentType, int16 componentIndex);
 
 	/// Retrieve a list with the components of the provided type.
-	/// @param componentType: Type of components to add
-	/// @return Linked list of components of the type provided
+	/// The list is a cache that belongs to the entity: don't delete it, and don't keep it. It is built on the
+	/// first call, then kept up to date as components of that type are added or removed (addedComponent,
+	/// removedComponent); clearComponentsCache frees it. Don't add or remove components of that type while
+	/// iterating it.
+	/// @param componentType: Type of components to retrieve (a single type, not kComponentTypes)
+	/// @return Linked list of components of the type provided (NULL for an invalid type)
 	VirtualList getComponents(uint32 componentType);
 
 	/// Retrieve the linked list of components that are instances of the provided class.
 	/// @param classPointer: Pointer to the class to use as search criteria. Usage: typeofclass(ClassName)
 	/// @param components: Linked list to be filled with the components that meed the search criteria
-	/// (it is externally allocated and must be externally deleted)
+	/// (not NULL; it is externally allocated and must be externally deleted)
 	/// @param componentType: Type of components to retrieve
 	/// @return True if one or more components met the search criteria; false otherwise
 	bool getComponentsOfClass(ClassPointer classPointer, VirtualList components, uint32 componentType);
@@ -150,7 +164,7 @@ abstract class Entity : ListenerObject
 	/// @param checkIfCanMove: If true, the entity checks that none of its colliders will
 	/// enter a collision if it were to move in the direction of the provided velocity
 	/// @return True if the entity started to move in the direction specified by the
-	/// provided velocity vector
+	/// provided velocity vector; false if it can't move that way or has no body
 	bool setVelocity(const Vector3D* velocity, bool checkIfCanMove);
 
 	/// Retrieve the object's velocity vector.
@@ -216,7 +230,15 @@ abstract class Entity : ListenerObject
 	virtual void createComponents(ComponentSpec** componentSpecs);
 
 	/// Destroy the components that attach to this container. 	
+	/// removedComponent is called for each of them, also when this happens while the entity is being destroyed.
 	virtual void destroyComponents();
+
+	/// Decide whether a component can be added to this entity, before it is created. The component manager
+	/// doesn't create a component that its owner refuses.
+	/// An entity accepts any component but a second body (a violation, reported with NM_ASSERT).
+	/// @param componentSpec: Spec of the component to add (not NULL)
+	/// @return True if the component can be added
+	virtual bool acceptsComponent(const ComponentSpec* componentSpec);
 
 	/// A new component has been added to this entity. 
 	/// @param component: Added component
@@ -266,7 +288,8 @@ abstract class Entity : ListenerObject
 	/// Apply a force to the entity's body.
 	/// @param force: Force to be applied
 	/// @param checkIfCanMove: If true, the entity checks that none of its colliders will
-	/// @return True if the force was succesfully applied to the entity's body
+	/// @return True if the force was succesfully applied to the entity's body; false if it can't move that
+	/// way or has no body
 	virtual bool applyForce(const Vector3D* force, bool checkIfCanMove);
 
 	/// Check if the entity will enter a collision if it were to move in the provided direction

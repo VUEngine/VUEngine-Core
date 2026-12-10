@@ -53,8 +53,6 @@ void Entity::constructor()
 
 void Entity::destructor()
 {
-	this->body = NULL;
-
 	Entity::destroyComponents(this);
 
 	// Always explicitly call the base's destructor 
@@ -89,7 +87,7 @@ bool Entity::handleMessage(Telegram telegram)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::clearComponentLists(uint32 componentType)
+void Entity::clearComponentsCache(uint32 componentType)
 {
 	if(NULL == this->components)
 	{
@@ -156,6 +154,13 @@ Component Entity::getComponentAtIndex(uint32 componentType, int16 componentIndex
 
 VirtualList Entity::getComponents(uint32 componentType)
 {
+	// kComponentTypes means "all types" elsewhere, but here it would index past the end of the lists
+	if(kComponentTypes <= componentType)
+	{
+		NM_ASSERT(false, "Entity::getComponents: invalid component type");
+		return NULL;
+	}
+
 	if(NULL == this->components)
 	{
 		this->components = 
@@ -276,8 +281,6 @@ void Entity::stopMovement(uint16 axis)
 
 bool Entity::setVelocity(const Vector3D* velocity, bool checkIfCanMove)
 {
-	ASSERT(this->body, "Entity::applyForce: null body");
-
 	if(isDeleted(this->body))
 	{
 		return false;
@@ -463,14 +466,35 @@ void Entity::createComponents(ComponentSpec** componentSpecs)
 
 void Entity::destroyComponents()
 {
-	Entity::clearComponentLists(this, kComponentTypes);
+	this->body = NULL;
+
+	Entity::clearComponentsCache(this, kComponentTypes);
 	ComponentManager::destroyComponents(this);
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+bool Entity::acceptsComponent(const ComponentSpec* componentSpec)
+{
+	// An entity has a single body
+	if(kPhysicsComponent == componentSpec->componentType && NULL != this->body)
+	{
+		NM_ASSERT(false, "Entity::acceptsComponent: the entity already has a body");
+		return false;
+	}
+
+	return true;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
 void Entity::addedComponent(Component component)
 {
+	if(isDeleted(component))
+	{
+		return;
+	}
+
 	switch(Component::getType(component))
 	{
 		case kSpriteComponent:
@@ -502,13 +526,20 @@ void Entity::addedComponent(Component component)
 
 			break;
 		}
-	}	
+	}
+
+	Entity::addComponentToCache(this, component);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::removedComponent(Component component __attribute__((unused)))
+void Entity::removedComponent(Component component)
 {
+	if(isDeleted(component))
+	{
+		return;
+	}
+
 	switch(Component::getType(component))
 	{
 		case kSpriteComponent:
@@ -531,7 +562,9 @@ void Entity::removedComponent(Component component __attribute__((unused)))
 
 			break;
 		}
-	}	
+	}
+
+	Entity::removeComponentFromCache(this, component);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -649,8 +682,6 @@ const Vector3D* Entity::getDirection()
 
 bool Entity::applyForce(const Vector3D* force, bool checkIfCanMove)
 {
-	NM_ASSERT(NULL != this->body, "Entity::applyForce: null body");
-
 	if(isDeleted(this->body))
 	{
 		return false;
@@ -860,6 +891,43 @@ void Entity::sendCommandToComponents(int32 componentType, int32 command, ...)
 			va_end(args);		
 		}
 	}	
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void Entity::addComponentToCache(Component component)
+{
+	if(NULL == this->components)
+	{
+		return;
+	}
+	
+	uint32 componentType = Component::getType(component);
+
+	if(kComponentTypes > componentType && NULL != this->components[componentType])
+	{
+		if(!VirtualList::find(this->components[componentType], component))
+		{
+			VirtualList::pushBack(this->components[componentType], component);
+		}
+	}
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void Entity::removeComponentFromCache(Component component)
+{
+	if(NULL == this->components)
+	{
+		return;
+	}
+	
+	uint32 componentType = Component::getType(component);
+
+	if(kComponentTypes > componentType && NULL != this->components[componentType])
+	{
+		VirtualList::removeData(this->components[componentType], component);
+	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

@@ -45,11 +45,17 @@ void Component::constructor(Entity owner, const ComponentSpec* componentSpec)
 	Base::constructor();
 
 	this->componentSpec = componentSpec;
-	this->owner = NULL;
-	this->transformation = &_dummyTransformation;
 	this->deleteMe = false;
+	this->owner = owner;
 
-	Component::setOwner(this, owner);
+	if(NULL == this->owner)
+	{
+		this->transformation = &_dummyTransformation;
+	}
+	else
+	{
+		this->transformation = Entity::getTransformation(this->owner);
+	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -82,12 +88,12 @@ void Component::setOwner(Entity owner)
 	{
 		if(!isDeleted(this->owner))
 		{
-			Entity::clearComponentLists(this->owner, Component::getType(this));
+			Entity::removedComponent(this->owner, this);
 		}
 		
 		this->owner = owner;
 		this->transformation = Entity::getTransformation(this->owner);
-		Entity::clearComponentLists(this->owner, Component::getType(this));
+		Entity::addedComponent(this->owner, this);
 	}
 }
 

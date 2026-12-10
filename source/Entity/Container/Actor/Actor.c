@@ -877,21 +877,26 @@ bool Actor::isPlaying()
 		return false;
 	}
 
+	// Most actors never need the cache: don't leave behind one that only this call needed
+	bool hadCache = NULL != this->components;
+	bool hadSpritesCache = hadCache && NULL != this->components[kSpriteComponent];
+
 	VirtualList sprites = Actor::getComponents(this, kSpriteComponent);
+
+	bool isPlaying = false;
 
 	for(VirtualNode node = sprites->head; NULL != node; node = node->next)
 	{
 		if(Sprite::isPlaying(node->data))
 		{
-			Actor::clearComponentLists(this, kSpriteComponent);
-
-			return true;
+			isPlaying = true;
+			break;
 		}
 	}
 
-	Actor::clearComponentLists(this, kSpriteComponent);
+	Actor::freeCacheCreatedForSprites(this, hadCache, hadSpritesCache);
 
-	return false;
+	return isPlaying;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -933,7 +938,13 @@ void Actor::setActualFrame(int16 frame)
 
 int16 Actor::getActualFrame()
 {
+	// Most actors never need the cache: don't leave behind one that only this call needed
+	bool hadCache = NULL != this->components;
+	bool hadSpritesCache = hadCache && NULL != this->components[kSpriteComponent];
+
 	VirtualList sprites = Actor::getComponents(this, kSpriteComponent);
+
+	int16 actualFrame = -1;
 
 	if(NULL != sprites->head)
 	{
@@ -941,15 +952,13 @@ int16 Actor::getActualFrame()
 
 		if(!isDeleted(sprite))
 		{
-			Actor::clearComponentLists(this, kSpriteComponent);
-
-			return Sprite::getActualFrame(sprite);
+			actualFrame = Sprite::getActualFrame(sprite);
 		}
 	}
 
-	Actor::clearComponentLists(this, kSpriteComponent);
+	Actor::freeCacheCreatedForSprites(this, hadCache, hadSpritesCache);
 
-	return -1;
+	return actualFrame;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -999,6 +1008,24 @@ bool Actor::alwaysStreamIn()
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+/// Free the part of the components cache that a call to getComponents(kSpriteComponent) created.
+/// @param hadCache: True if the entity had a components cache before the call
+/// @param hadSpritesCache: True if the cache already had the sprites' list before the call
+void Actor::freeCacheCreatedForSprites(bool hadCache, bool hadSpritesCache)
+{
+	if(!hadCache)
+	{
+		Actor::clearComponentsCache(this, kComponentTypes);
+	}
+	else if(!hadSpritesCache)
+	{
+		Actor::clearComponentsCache(this, kSpriteComponent);
+	}
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 
 void Actor::calculateSizeFromChildren(RightBox* rightBox, Vector3D environmentPosition)
 {
