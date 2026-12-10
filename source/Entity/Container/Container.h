@@ -38,6 +38,17 @@ class VirtualList;
 /// Inherits from Entity
 ///
 /// Adds parenting cababilities to entities.
+/// Ownership: a container owns its children; deleting it deletes them. Deletion is deferred: deleteMyself and
+/// removeChild(child, true) only mark the child, and it is deleted when an ancestor purges its children.
+/// Contract: the containers form trees, so no container is its own ancestor; and a child marked for deletion
+/// is never reported as live (the queries skip it, and it can't be added anywhere else). A precondition
+/// violation (a NULL argument, adding a container to itself or to one of its descendants, adding a child marked
+/// for deletion, removing a container that isn't a child, a negative position) is reported with NM_ASSERT in
+/// non-release builds, and refused safely in every build (the method returns NULL or false and leaves the
+/// tree as it was). Deleting a child with delete instead of deleteMyself is reported too; in release builds,
+/// the destructor detaches the child from its parent first. Asking for something that isn't there (an absent
+/// id or name, a position past the end, the ancestor of a root) is not a violation: the answer is NULL or
+/// false. Deleting a child that is already marked for deletion is harmless: it is deleted once.
 abstract class Container : Entity
 {
 	/// @protectedsection
@@ -118,8 +129,9 @@ abstract class Container : Entity
 	/// @return Container's facing direction with is components normalized
 	NormalizedDirection getNormalizedDirection();
 
-	/// Delete this container when appropriate.
-	/// Containers must not be deleted nor created directly by the client code
+	/// Delete this container when appropriate: if it has a parent, the parent deletes it on its next purge;
+	/// if it doesn't, it is deleted right away. Calling it again before the purge does nothing.
+	/// Containers must not be deleted with delete, nor created directly, by the client code.
 	void deleteMyself();
 
 	/// Retrieve the container's internal id used by the engine to keep track of it.
@@ -145,12 +157,14 @@ abstract class Container : Entity
 
 	/// Add a container as a child.
 	/// Takes ownership of the child: it is deleted along with this container. If the child already
-	/// has a parent, it is removed from it first.
-	/// @param child: Container to be added as a child
+	/// has a parent, it is removed from it first. Adding a child it already has does nothing.
+	/// @param child: Container to be added as a child (not NULL, not this container nor one of its ancestors,
+	/// not marked for deletion)
 	void addChild(Container child);
 
 	/// Reomve a child container for this container's children list.
-	/// @param child: Container to be remove as a child
+	/// A child already marked for deletion is ignored.
+	/// @param child: Container to be remove as a child (not NULL; a child of this container)
 	/// @param deleteChild: If true, the child will be deleted in the next game cycle. If false, ownership
 	/// passes to the caller, who must add the child to another container or call deleteMyself on it
 	void removeChild(Container child, bool deleteChild);
@@ -161,7 +175,7 @@ abstract class Container : Entity
 
 	/// Retrieve the linked list of children that are instances of the provided class.
 	/// @param classPointer: Pointer to the class to use as search criteria. Usage: typeofclass(ClassName)
-	/// @param children: Linked list to be filled with the children that meed the search criteria 
+	/// @param children: Linked list (not NULL) to be filled with the children that meed the search criteria 
 	/// (it is externally allocated and must be externally deleted; the children in it are still owned by
 	/// this container, so delete the list, not its data)
 	/// @return True if one or more children met the search criteria; false otherwise
@@ -173,14 +187,14 @@ abstract class Container : Entity
 	Container getChildById(int16 id);
 
 	/// Find a child with the provided name.
-	/// @param childName: Name to look for
+	/// @param childName: Name to look for (not NULL)
 	/// @param recursive: If true, the seach extends to grand children, grand grand children, etc.
 	/// @return The first child container whose name equals the provided one (NULL if none); still owned
 	/// by its parent
 	Container getChildByName(const char* childName, bool recursive);
 
 	/// Retrieve the child at the provided position in the linked list of children.
-	/// @param position: Position in the linked list of children
+	/// @param position: Position in the linked list of children (not negative)
 	/// Children marked for deletion (waiting for the purge) are skipped.
 	/// @return The child container at the provided position (NULL if none); still owned by this container
 	Container getChildAtPosition(int16 position);
@@ -190,12 +204,13 @@ abstract class Container : Entity
 	int32 getChildrenCount();
 
 	/// Retrieve the first ancestor.
-	/// @return The first ancestor of the container. 
+	/// @return The root of the container's tree (NULL if the container has no parent)
 	Container getFirstAncestor();
 
 	/// Find a relative in the whole hierarchy of containers with the provided name.
-	/// @param relativeName: Name to look for
-	/// @return The first container whose name equals the provided one 
+	/// @param relativeName: Name to look for (not NULL)
+	/// @return The first container whose name equals the provided one (NULL if none, or if this container has
+	/// no parent)
 	Container getRelativeByName(const char* relativeName);
 
 	/// Update the children of this container.
@@ -217,7 +232,7 @@ abstract class Container : Entity
 	void propagateCommand(uint32 command, ...);
 
 	/// Propagate an integer message through the whole parenting hierarchy (children, grand children, etc.).
-	/// @param propagatedMessageHandler: Method that handles the message
+	/// @param propagatedMessageHandler: Method that handles the message (not NULL)
 	/// @param ...: Variable arguments list depending on the message
 	/// @return The result that the provided message handler returns
 	bool propagateMessage(bool (*propagatedMessageHandler)(void*, va_list), ...);
@@ -227,7 +242,7 @@ abstract class Container : Entity
 	bool onPropagatedMessage(va_list args);
 
 	/// Propagate a string through the whole parenting hierarchy (children, grand children, etc.).
-	/// @param propagatedMessageHandler: Method that handles the string
+	/// @param propagatedMessageHandler: Method that handles the string (not NULL)
 	/// @param ...: Variable arguments list depending on the string
 	/// @return The result that the provided string handler returns
 	bool propagateString(bool (*propagatedMessageHandler)(void*, va_list), ...);

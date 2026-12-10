@@ -334,8 +334,6 @@ NormalizedDirection Container::getNormalizedDirection()
 
 void Container::deleteMyself()
 {
-	ASSERT(!isDeleted(this), "Container::deleteMyself: deleted this");
-
 	if(!isDeleted(this->parent))
 	{
 		Container::removeChild(this->parent, this, true);
@@ -413,6 +411,23 @@ void Container::addChild(Container child)
 		return;
 	}
 
+	// A child on its way out can't change hands: its former parent's purge would delete it from under the new one
+	if(child->deleteMe)
+	{
+		NM_ASSERT(false, "Container::addChild: adding a child marked for deletion");
+		return;
+	}
+
+	// The tree has no cycles: neither this container nor any of its ancestors can become its child
+	for(Container ancestor = this; NULL != ancestor; ancestor = ancestor->parent)
+	{
+		if(child == ancestor)
+		{
+			NM_ASSERT(false, "Container::addChild: adding itself or an ancestor");
+			return;
+		}
+	}
+
 	// If don't have any child yet
 	if(NULL == this->children)
 	{
@@ -460,10 +475,21 @@ void Container::addChild(Container child)
 
 void Container::removeChild(Container child, bool deleteChild)
 {
-	ASSERT(this == child->parent, "Container::removeChild: not my child");
-
-	if(isDeleted(child) || this != child->parent || isDeleted((this->children)))
+	if(isDeleted(child))
 	{
+		NM_ASSERT(false, "Container::removeChild: removing null child");
+		return;
+	}
+
+	// Already on its way out (deleted twice in the same frame, for example): nothing left to do
+	if(child->deleteMe)
+	{
+		return;
+	}
+
+	if(this != child->parent || isDeleted(this->children))
+	{
+		NM_ASSERT(false, "Container::removeChild: not my child");
 		return;
 	}
 
@@ -473,36 +499,17 @@ void Container::removeChild(Container child, bool deleteChild)
 		{
 			child->parent = NULL;
 		}
-	}
-#ifndef __RELEASE
-	else if(NULL != VirtualList::find(this->children, child))
-#else
-	else
-#endif
-	{
-		child->parent = NULL;
-		child->deleteMe = deleteChild;
-		
-		if(deleteChild)
-		{
-			Container::discardAllMessages(child);
-			Container::destroyComponents(child);
-		}
 
-		Container::scheduleChildrenPurge(this);
+		return;
 	}
-#ifndef __RELEASE
-	else
-	{
-		Printer::setDebugMode();
-		Printer::text("Container's address: ", 1, 15, NULL);
-		Printer::hex((uint32)this, 18, 15, 8, NULL);
-		Printer::text("Container's type: ", 1, 16, NULL);
-		Printer::text(__GET_CLASS_NAME(this), 18, 16, NULL);
 
-		NM_ASSERT(false, "Container::removeChild: not my child");
-	}
-#endif
+	child->parent = NULL;
+	child->deleteMe = true;
+
+	Container::discardAllMessages(child);
+	Container::destroyComponents(child);
+
+	Container::scheduleChildrenPurge(this);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -565,7 +572,13 @@ bool Container::purgeChildren()
 
 bool Container::getChildren(ClassPointer classPointer, VirtualList children)
 {
-	if(isDeleted(this->children) || isDeleted(children))
+	if(isDeleted(children))
+	{
+		NM_ASSERT(false, "Container::getChildren: null list to fill");
+		return false;
+	}
+
+	if(isDeleted(this->children))
 	{
 		return false;
 	}
@@ -607,9 +620,15 @@ Container Container::getChildById(int16 id)
 
 Container Container::getChildByName(const char* childName, bool recursive)
 {
+	if(NULL == childName)
+	{
+		NM_ASSERT(false, "Container::getChildByName: null name");
+		return NULL;
+	}
+
 	Container foundChild = NULL;
 
-	if(!this->deleteMe && NULL != childName && NULL != this->children)
+	if(!this->deleteMe && NULL != this->children)
 	{
 		// Search through direct children
 		foundChild = Container::findChildByName(this, this->children, childName, false);
@@ -628,7 +647,13 @@ Container Container::getChildByName(const char* childName, bool recursive)
 
 Container Container::getChildAtPosition(int16 position)
 {
-	if(isDeleted(this->children) || 0 > position)
+	if(0 > position)
+	{
+		NM_ASSERT(false, "Container::getChildAtPosition: negative position");
+		return NULL;
+	}
+
+	if(isDeleted(this->children))
 	{
 		return NULL;
 	}
@@ -826,7 +851,11 @@ void Container::propagateCommand(uint32 command, ...)
 
 bool Container::propagateMessage(bool (*propagatedMessageHandler)(void*, va_list), ...)
 {
-	ASSERT(propagatedMessageHandler, "Container::propagateMessage: null propagatedMessageHandler");
+	if(NULL == propagatedMessageHandler)
+	{
+		NM_ASSERT(false, "Container::propagateMessage: null handler");
+		return false;
+	}
 
 	va_list args;
 	va_start(args, propagatedMessageHandler);
@@ -848,7 +877,11 @@ bool Container::onPropagatedMessage(va_list args)
 
 bool Container::propagateString(bool (*propagatedStringHandler)(void*, va_list), ...)
 {
-	ASSERT(propagatedStringHandler, "Container::propagateMessage: null propagatedStringHandler");
+	if(NULL == propagatedStringHandler)
+	{
+		NM_ASSERT(false, "Container::propagateString: null handler");
+		return false;
+	}
 
 	va_list args;
 	va_start(args, propagatedStringHandler);
