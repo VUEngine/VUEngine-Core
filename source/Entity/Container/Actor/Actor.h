@@ -182,13 +182,9 @@ class Actor : Container
 	/// @return True if the telegram was processed
 	override bool handleMessage(Telegram telegram);
 
-	/// Add the components that must attach to this actor.
-	/// Create the components that must attach to this container. 	
-	/// @param componentSpecs: Specifications to be used to configure the new components
-	override void createComponents(ComponentSpec** componentSpecs);
-
-	/// Destroy the components that attach to this actor.
-	override void destroyComponents();
+	/// Retrieve the component specs for the entity.
+	/// @Return Specifications to be used to configure the new components
+	override ComponentSpec** getComponentSpecs();
 
 	/// Configure the actor's size.
 	override void calculateSize();

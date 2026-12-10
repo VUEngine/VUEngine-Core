@@ -30,6 +30,12 @@
 friend class VirtualNode;
 friend class VirtualList;
 
+/// ComponentManager's private creation and bulk destruction, for createComponents and destroyComponents only.
+/// Forward declarations of another class' private methods: no "static" here, or C would take them for
+/// different, file-local functions.
+void ComponentManager::createComponents(Entity owner, ComponentSpec** componentSpecs);
+void ComponentManager::destroyComponents(Entity owner);
+
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PUBLIC METHODS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -452,6 +458,8 @@ void Entity::hideColliders()
 
 void Entity::createComponents(ComponentSpec** componentSpecs)
 {
+	componentSpecs = NULL != componentSpecs ? componentSpecs : Entity::getComponentSpecs(this);
+
 	if(NULL == componentSpecs || 0 < ComponentManager::getComponentsCount(this, kComponentTypes))
 	{
 		// Components creation must happen only once in the entity's life cycle,
@@ -470,6 +478,13 @@ void Entity::destroyComponents()
 
 	Entity::clearComponentsCache(this, kComponentTypes);
 	ComponentManager::destroyComponents(this);
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+ComponentSpec** Entity::getComponentSpecs()
+{
+	return NULL;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

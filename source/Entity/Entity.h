@@ -238,13 +238,21 @@ abstract class Entity : ListenerObject
 	/// Make the entity's colliders invisible.
 	void hideColliders();
 
-	/// Create the components that must attach to this container. 	
-	/// @param componentSpecs: Specifications to be used to configure the new components
-	virtual void createComponents(ComponentSpec** componentSpecs);
+	/// Create the components that must attach to this entity. It happens once in the entity's life: later calls
+	/// do nothing.
+	/// @param componentSpecs: Specifications to be used to configure the new components (NULL: the ones
+	/// getComponentSpecs gives)
+	void createComponents(ComponentSpec** componentSpecs);
 
-	/// Destroy the components that attach to this container. 	
-	/// Each of them is unregistered (and removedComponent called), also while the entity is being destroyed.
-	virtual void destroyComponents();
+	/// Destroy the components that attach to this entity, all at once: the cache and the body are cleared
+	/// once, and the size isn't recomputed (the entity is being deleted, or is marked for deletion).
+	/// removedComponent is still called for each component, also while the entity is being destroyed.
+	void destroyComponents();
+
+	/// Hook for subclasses: the specs of the components that createComponents creates when it gets none.
+	/// Entity's gives none.
+	/// @return NULL-terminated array of specs to configure the new components (NULL if none)
+	virtual ComponentSpec** getComponentSpecs();
 
 	/// Decide whether a component can be added to this entity, before it is created. The component manager
 	/// doesn't create a component that its owner refuses.

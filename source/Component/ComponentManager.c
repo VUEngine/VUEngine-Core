@@ -109,7 +109,12 @@ static void ComponentManager::destroyComponent(Entity owner, Component component
 		return;
 	}
 
-	ComponentManager::releaseComponent(componentManager, owner, component);
+	ComponentManager::releaseComponent(componentManager, component);
+
+	if(!isDeleted(owner))
+	{
+		Entity::unregisterComponent(owner, component);
+	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -195,67 +200,6 @@ static void ComponentManager::removeComponents(Entity owner, uint32 componentTyp
 	else
 	{
 		removeComponents(ComponentManager::getManager(componentType));
-	}
-}
-
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-static void ComponentManager::createComponents(Entity owner, ComponentSpec** componentSpecs)
-{
-	if(NULL == componentSpecs)
-	{
-		NM_ASSERT(false, "ComponentManager::createComponents: NULL specs");
-		return;
-	}
-
-	for(int32 i = 0; NULL != componentSpecs[i] && NULL != componentSpecs[i]->allocator; i++)
-	{
-		ComponentManager::addComponent(owner, componentSpecs[i]);
-
-#ifndef __RELEASE
-		if(__MAXIMUM_NUMBER_OF_COMPONENTS < i)
-		{
-			Printer::setDebugMode();
-			Printer::clear();
-			Printer::text("Component specs array: ", 1, 26, NULL);
-			Printer::hex((uint32)componentSpecs, 1, 27, 8, NULL);
-			Error::triggerException("ComponentManager::addComponents: Non terminated component specs array", NULL);	
-		}
-#endif
-	}
-}
-
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-static void ComponentManager::destroyComponents(Entity owner)
-{
-	if(isDeleted(owner))
-	{
-		return;
-	}
-
-	for(int16 i = 0; i < kComponentTypes; i++)
-	{
-		ComponentManager componentManager = ComponentManager::getManager(i);
-
-		if(NULL == componentManager)
-		{
-			continue;
-		}
-
-		for(VirtualNode node = componentManager->components->head, nextNode = NULL; NULL != node; node = nextNode)
-		{
-			nextNode = node->next;
-	
-			Component component = Component::safeCast(node->data);
-
-			NM_ASSERT(__GET_CAST(Component, component), "ComponentManager::destroyComponents: trying to destroy a non component");
-
-			if(!component->deleteMe && owner == component->owner)
-			{
-				ComponentManager::releaseComponent(componentManager, owner, component);
-			}
-		}	
 	}
 }
 
@@ -486,6 +430,75 @@ static bool ComponentManager::calculateRightBox(Entity owner, RightBox* rightBox
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+/// Create the components of an owner from an array of specs, for Entity::createComponents only (it's forward
+/// declared in Entity.c). The entity decides which specs (its own, through getComponentSpecs, if it gets none)
+/// and makes sure this happens only once in its life.
+/// @param owner: Entity to which the components attach
+/// @param componentSpecs: NULL-terminated array of specs (not NULL)
+static void ComponentManager::createComponents(Entity owner, ComponentSpec** componentSpecs)
+{
+	if(NULL == componentSpecs)
+	{
+		NM_ASSERT(false, "ComponentManager::createComponents: NULL specs");
+		return;
+	}
+
+	for(int32 i = 0; NULL != componentSpecs[i] && NULL != componentSpecs[i]->allocator; i++)
+	{
+		ComponentManager::addComponent(owner, componentSpecs[i]);
+
+#ifndef __RELEASE
+		if(__MAXIMUM_NUMBER_OF_COMPONENTS < i)
+		{
+			Printer::setDebugMode();
+			Printer::clear();
+			Printer::text("Component specs array: ", 1, 26, NULL);
+			Printer::hex((uint32)componentSpecs, 1, 27, 8, NULL);
+			Error::triggerException("ComponentManager::addComponents: Non terminated component specs array", NULL);	
+		}
+#endif
+	}
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+static void ComponentManager::destroyComponents(Entity owner)
+{
+	if(isDeleted(owner))
+	{
+		return;
+	}
+
+	for(int16 i = 0; i < kComponentTypes; i++)
+	{
+		ComponentManager componentManager = ComponentManager::getManager(i);
+
+		if(NULL == componentManager)
+		{
+			continue;
+		}
+
+		for(VirtualNode node = componentManager->components->head, nextNode = NULL; NULL != node; node = nextNode)
+		{
+			nextNode = node->next;
+	
+			Component component = Component::safeCast(node->data);
+
+			NM_ASSERT(__GET_CAST(Component, component), "ComponentManager::destroyComponents: trying to destroy a non component");
+
+			if(!component->deleteMe && owner == component->owner)
+			{
+				ComponentManager::releaseComponent(componentManager, component);
+
+				// The entity has already done its bookkeeping for all of them: only its hook is left
+				Entity::removedComponent(owner, component);
+			}
+		}	
+	}
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 static ComponentManager ComponentManager::getManager(uint32 componentType)
 {
 	if(kComponentTypes <= componentType)
@@ -690,7 +703,12 @@ void ComponentManager::destroyAllComponents()
 
 		NM_ASSERT(!isDeleted(component), "ComponentManager::purgeComponents: deleted component");
 
-		ComponentManager::releaseComponent(this, component->owner, component);
+		ComponentManager::releaseComponent(this, component);
+
+		if(!isDeleted(component->owner))
+		{
+			Entity::unregisterComponent(component->owner, component);
+		}
 
 		delete component;
 	}
@@ -788,7 +806,9 @@ Component ComponentManager::allocateComponent(Entity owner, const ComponentSpec*
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void ComponentManager::releaseComponent(Entity owner, Component component) 
+/// Mark a component for deletion on the next purge. The callers notify the owner: each of them knows how.
+/// @param component: Component to release
+void ComponentManager::releaseComponent(Component component) 
 {
 	if(isDeleted(component))
 	{
@@ -796,16 +816,6 @@ void ComponentManager::releaseComponent(Entity owner, Component component)
 	}
 
 	component->deleteMe = true;
-
-	if(NULL == component->componentSpec || kComponentTypes <= component->componentSpec->componentType)
-	{
-		return;
-	}
-
-	if(!isDeleted(owner))
-	{
-		Entity::unregisterComponent(owner, component);
-	}
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

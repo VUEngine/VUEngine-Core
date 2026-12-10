@@ -483,18 +483,9 @@ bool Actor::handleMessage(Telegram telegram)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Actor::createComponents(ComponentSpec** componentSpecs)
+ComponentSpec** Actor::getComponentSpecs()
 {
-	Base::createComponents(this, NULL != componentSpecs ? componentSpecs : this->actorSpec->componentSpecs);
-}
-
-//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
-
-void Actor::destroyComponents()
-{
-	Base::destroyComponents(this);
-
-	this->size = (Size){0, 0, 0};
+	return NULL != this->actorSpec ? this->actorSpec->componentSpecs : NULL;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
