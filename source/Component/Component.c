@@ -82,9 +82,9 @@ const ComponentSpec* Component::getSpec()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Component::setOwner(Entity owner)
+bool Component::setOwner(Entity owner)
 {
-	if(!isDeleted(owner) && owner != this->owner)
+	if(!isDeleted(owner) && owner != this->owner && Entity::acceptsComponent(owner, this->componentSpec))
 	{
 		if(!isDeleted(this->owner))
 		{
@@ -94,7 +94,11 @@ void Component::setOwner(Entity owner)
 		this->owner = owner;
 		this->transformation = Entity::getTransformation(this->owner);
 		Entity::registerComponent(this->owner, this);
+
+		return true;
 	}
+
+	return false;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————

@@ -108,7 +108,8 @@ abstract class Component : ListenerObject
 
 	/// Set the components's owner.
 	/// @param owner: Entity to which the component attaches to
-	void setOwner(Entity owner);
+	/// @return True if the component changed owner successfull, false otherwise
+	bool setOwner(Entity owner);
 
 	/// Retrieve the components's owner.
 	Entity getOwner();

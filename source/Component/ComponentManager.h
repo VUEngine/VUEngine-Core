@@ -38,8 +38,8 @@ class VirtualList;
 /// The managers own the components; each component knows its owner, and the owner caches its own (see
 /// Entity). The owner is notified once a component is fully created (Entity::registerComponent) and when it is
 /// released (Entity::unregisterComponent), before the purge deletes it. Destruction is deferred: a destroyed
-/// component is marked, and its manager deletes it on its next purge; destroying it again before that does nothing. An owner can refuse a component before it is created
-/// (Entity::acceptsComponent).
+/// component is marked, and its manager deletes it on its next purge; destroying it again before that does
+/// nothing. An owner can refuse a component before it is created (Entity::acceptsComponent).
 /// Contract: a precondition violation (a NULL spec, component, owner where one is required, or list to fill;
 /// a component of another owner; an invalid component type; a negative index) is reported with NM_ASSERT in
 /// non-release builds, and refused safely in every build (NULL or false, and nothing changes). Asking for

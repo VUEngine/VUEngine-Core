@@ -587,6 +587,11 @@ bool Container::getChildren(ClassPointer classPointer, VirtualList children)
 	{
 		Container child = Container::safeCast(node->data);
 
+		if(child->deleteMe)
+		{
+			continue;
+		}
+
 		if(NULL == classPointer || Object::getCast(child, classPointer, NULL))
 		{
 			VirtualList::pushBack(children, child);
@@ -605,6 +610,11 @@ Container Container::getChildById(int16 id)
 		for(VirtualNode node = this->children->head; NULL != node ; node = node->next)
 		{
 			Container child = Container::safeCast(node->data);
+
+			if(child->deleteMe)
+			{
+				continue;
+			}
 
 			if(child->internalId == id)
 			{
