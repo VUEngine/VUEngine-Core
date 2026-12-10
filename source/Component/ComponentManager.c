@@ -779,7 +779,7 @@ Component ComponentManager::allocateComponent(Entity owner, const ComponentSpec*
 
 		if(!isDeleted(owner))
 		{
-			Entity::addedComponent(owner, component);
+			Entity::registerComponent(owner, component);
 		}
 	}
 
@@ -804,7 +804,7 @@ void ComponentManager::releaseComponent(Entity owner, Component component)
 
 	if(!isDeleted(owner))
 	{
-		Entity::removedComponent(owner, component);
+		Entity::unregisterComponent(owner, component);
 	}
 }
 

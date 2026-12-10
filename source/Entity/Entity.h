@@ -36,8 +36,9 @@ class VirtualList;
 ///
 /// Defines objects that occupy a place in 3D space.
 /// Components: the component managers own the components; an entity caches, per type, a list of its own
-/// (getComponents) and its body, and is notified of each component added or removed (addedComponent,
-/// removedComponent), and keeps both up to date itself. Removal is deferred: a removed component is
+/// (getComponents) and its body, and keeps both up to date itself when the managers report each component
+/// added or removed (registerComponent, unregisterComponent, which aren't virtual); subclasses are told
+/// afterwards through the addedComponent and removedComponent hooks. Removal is deferred: a removed component is
 /// marked, and its manager deletes it on its next purge; removing it again before that does nothing.
 /// Contract: a precondition violation (a NULL spec or component, a component of another entity, a second
 /// body, an invalid component type, a negative index, a NULL list to fill) is reported with NM_ASSERT in
@@ -75,6 +76,18 @@ abstract class Entity : ListenerObject
 	/// @param componentType: Type of components whose list must be freed (kComponentTypes: all of them)
 	void clearComponentsCache(uint32 componentType);
 
+	/// Take note of a component that now belongs to this entity: update the cached list of its type, the
+	/// body and the size, then call addedComponent. Called by the component managers and Component::setOwner
+	/// only; it isn't virtual, so the bookkeeping doesn't depend on subclasses.
+	/// @param component: Component that now belongs to this entity
+	void registerComponent(Component component);
+
+	/// Take note of a component that no longer belongs to this entity: update the cached list of its type,
+	/// the body and the size, then call removedComponent. Called by the component managers and
+	/// Component::setOwner only; it isn't virtual, so the bookkeeping doesn't depend on subclasses.
+	/// @param component: Component that no longer belongs to this entity
+	void unregisterComponent(Component component);
+
 	/// Attach a new component to the entity and configure it with the provided spec.
 	/// @param componentSpec: Specification to be used to configure the new component (not NULL)
 	/// @return Added component (NULL if the entity refused it: see acceptsComponent)
@@ -102,8 +115,8 @@ abstract class Entity : ListenerObject
 
 	/// Retrieve a list with the components of the provided type.
 	/// The list is a cache that belongs to the entity: don't delete it, and don't keep it. It is built on the
-	/// first call, then kept up to date as components of that type are added or removed (addedComponent,
-	/// removedComponent); clearComponentsCache frees it. Don't add or remove components of that type while
+	/// first call, then kept up to date as components of that type are added or removed (registerComponent,
+	/// unregisterComponent); clearComponentsCache frees it. Don't add or remove components of that type while
 	/// iterating it.
 	/// @param componentType: Type of components to retrieve (a single type, not kComponentTypes)
 	/// @return Linked list of components of the type provided (NULL for an invalid type)
@@ -230,7 +243,7 @@ abstract class Entity : ListenerObject
 	virtual void createComponents(ComponentSpec** componentSpecs);
 
 	/// Destroy the components that attach to this container. 	
-	/// removedComponent is called for each of them, also when this happens while the entity is being destroyed.
+	/// Each of them is unregistered (and removedComponent called), also while the entity is being destroyed.
 	virtual void destroyComponents();
 
 	/// Decide whether a component can be added to this entity, before it is created. The component manager
@@ -240,11 +253,13 @@ abstract class Entity : ListenerObject
 	/// @return True if the component can be added
 	virtual bool acceptsComponent(const ComponentSpec* componentSpec);
 
-	/// A new component has been added to this entity. 
+	/// Hook for subclasses: a new component has been added to this entity. Called after the entity's own
+	/// bookkeeping (registerComponent), so there's no need to call the base method. Entity's does nothing.
 	/// @param component: Added component
 	virtual void addedComponent(Component component);
 
-	/// A component has been removed from this entity. 
+	/// Hook for subclasses: a component has been removed from this entity. Called after the entity's own
+	/// bookkeeping (unregisterComponent), so there's no need to call the base method. Entity's does nothing.
 	/// @param component: Removed component
 	virtual void removedComponent(Component component);
 

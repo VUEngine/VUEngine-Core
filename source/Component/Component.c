@@ -88,12 +88,12 @@ void Component::setOwner(Entity owner)
 	{
 		if(!isDeleted(this->owner))
 		{
-			Entity::removedComponent(this->owner, this);
+			Entity::unregisterComponent(this->owner, this);
 		}
 		
 		this->owner = owner;
 		this->transformation = Entity::getTransformation(this->owner);
-		Entity::addedComponent(this->owner, this);
+		Entity::registerComponent(this->owner, this);
 	}
 }
 

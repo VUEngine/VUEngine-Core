@@ -488,7 +488,7 @@ bool Entity::acceptsComponent(const ComponentSpec* componentSpec)
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::addedComponent(Component component)
+void Entity::registerComponent(Component component)
 {
 	if(isDeleted(component))
 	{
@@ -510,7 +510,7 @@ void Entity::addedComponent(Component component)
 
 		case kPhysicsComponent:
 		{
-			NM_ASSERT(NULL == this->body, "Entity::addedComponent: adding multiple bodies");
+			NM_ASSERT(NULL == this->body, "Entity::registerComponent: adding multiple bodies");
 
 			if(NULL != this->body)
 			{
@@ -529,11 +529,14 @@ void Entity::addedComponent(Component component)
 	}
 
 	Entity::addComponentToCache(this, component);
+
+	// The subclasses' hook, once the bookkeeping is done
+	Entity::addedComponent(this, component);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-void Entity::removedComponent(Component component)
+void Entity::unregisterComponent(Component component)
 {
 	if(isDeleted(component))
 	{
@@ -565,7 +568,20 @@ void Entity::removedComponent(Component component)
 	}
 
 	Entity::removeComponentFromCache(this, component);
+
+	// The subclasses' hook, once the bookkeeping is done
+	Entity::removedComponent(this, component);
 }
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void Entity::addedComponent(Component component __attribute__((unused)))
+{}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void Entity::removedComponent(Component component __attribute__((unused)))
+{}
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 

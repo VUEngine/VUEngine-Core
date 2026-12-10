@@ -36,9 +36,9 @@ class VirtualList;
 ///
 /// Manages component instances.
 /// The managers own the components; each component knows its owner, and the owner caches its own (see
-/// Entity). The owner is notified once a component is fully created (addedComponent) and when it is released
-/// (removedComponent), before the purge deletes it. Destruction is deferred: a destroyed component is marked, and its manager deletes it on its next
-/// purge; destroying it again before that does nothing. An owner can refuse a component before it is created
+/// Entity). The owner is notified once a component is fully created (Entity::registerComponent) and when it is
+/// released (Entity::unregisterComponent), before the purge deletes it. Destruction is deferred: a destroyed
+/// component is marked, and its manager deletes it on its next purge; destroying it again before that does nothing. An owner can refuse a component before it is created
 /// (Entity::acceptsComponent).
 /// Contract: a precondition violation (a NULL spec, component, owner where one is required, or list to fill;
 /// a component of another owner; an invalid component type; a negative index) is reported with NM_ASSERT in
@@ -92,7 +92,7 @@ abstract class ComponentManager : ListenerObject
 	static void createComponents(Entity owner, ComponentSpec** componentSpecs);
 
 	/// Destroy all the components from the specified owner.
-	/// The owner is notified (removedComponent) for each of them.
+	/// The owner is notified (Entity::unregisterComponent) for each of them.
 	/// @param owner: Object to which the components attach to
 	static void destroyComponents(Entity owner);
 
