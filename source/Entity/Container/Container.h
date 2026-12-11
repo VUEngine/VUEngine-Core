@@ -88,10 +88,16 @@ abstract class Container : Entity
 	/// Flag to purge children
 	bool pendingChildrenPurging:1;
 
+	/// Internal ID for the next child that arrives without one (see addChild and reserveChildId). It's the last
+	/// field on purpose: in Actor and its subclasses it takes the padding before Actor's first field, so their
+	/// size doesn't change
+	int16 nextChildId;
+
 	/// @publicsection
 
 	/// Class' constructor
-	/// @param internalId: ID to keep track internally of the new instance
+	/// @param internalId: ID to keep track internally of the new instance: one reserved from its future parent
+	/// with reserveChildId, or a negative value to let the parent assign one when it adds it
 	/// @param name: Name to assign to the new instance
 	void constructor(int16 internalId, const char* const name);
 
@@ -135,8 +141,16 @@ abstract class Container : Entity
 	void deleteMyself();
 
 	/// Retrieve the container's internal id used by the engine to keep track of it.
-	/// @return Container's internal id
+	/// Internal IDs are unique among siblings: each container numbers its own children (they aren't related to
+	/// the parent's ID, and aren't unique across the whole tree).
+	/// @return Container's internal id (negative if it has none yet: it gets one when added to a container)
 	int16 getInternalId();
+
+	/// Take the next internal ID this container gives its children, for a child that needs it before it is
+	/// created (the stage's streaming, for example). Children that arrive without an ID get one in addChild.
+	/// The numbers go up to 32767, then start again from 0; they're never negative.
+	/// @return Internal ID for a future child
+	int16 reserveChildId();
 
 	/// Set the container's name.
 	/// @param name: Name to assign to the instance

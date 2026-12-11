@@ -64,7 +64,7 @@ Actor UIContainer::spawnChildActor(const PositionedActor* const positionedActor)
 {
 	if(NULL != positionedActor)
 	{
-		Actor actor = Actor::createActor(positionedActor, !isDeleted(this->children) ? VirtualList::getCount(this->children) : 0);
+		Actor actor = Actor::createActor(positionedActor, UIContainer::reserveChildId(this));
 		ASSERT(actor, "UIContainer::doAddChildActor: actor not loaded");
 
 		if(!isDeleted(actor))

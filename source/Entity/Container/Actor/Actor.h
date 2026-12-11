@@ -78,7 +78,8 @@ typedef struct PositionedActor
 	// Scale in screen coordinates
 	ScreenPixelScale onScreenScale;
 
-	// Actor's id
+	// Deprecated: nothing reads it (the parent gives each child its internal ID; see
+	// Container::reserveChildId). Kept so the specs that initialize this struct by position still compile
 	int16 id;
 
 	// Name

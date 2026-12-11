@@ -217,9 +217,6 @@ class Stage : Container
 	/// it when resuming the stage's owner state
 	Actor focusActor;
 
-	/// Next ID to use for new actors
-	int16 nextActorId;
-
 	/// Flag to determine the direction of the stream in
 	bool reverseStreaming;
 

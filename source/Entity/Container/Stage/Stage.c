@@ -101,7 +101,6 @@ void Stage::constructor(StageSpec *stageSpec)
 	this->stageActorDescriptions = NULL;
 	this->focusActor = NULL;
 	this->streamingHeadNode = NULL;
-	this->nextActorId = 0;
 	this->streamingPhase = 0;
 	this->streamingAmplitude = this->stageSpec->streaming.streamingAmplitude;
 	this->reverseStreaming = false;
@@ -346,7 +345,7 @@ void Stage::addActorLoadingListener(ListenerObject listener)
 
 Actor Stage::spawnChildActor(const PositionedActor* const positionedActor, bool permanent)
 {
-	return Stage::doAddChildActor(this, positionedActor, permanent, this->nextActorId++);
+	return Stage::doAddChildActor(this, positionedActor, permanent);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -614,10 +613,10 @@ bool Stage::loadInRangeActors(bool complete)
 			{
 				loadedActors = true;
 
-				stageActorDescription->internalId = this->nextActorId++;
-
 				if(this->stageSpec->streaming.deferred)
 				{
+					stageActorDescription->internalId = Stage::reserveChildId(this);
+
 					ActorFactory::spawnActor
 					(
 						this->actorFactory, stageActorDescription->positionedActor, Container::safeCast(this), 
@@ -626,10 +625,12 @@ bool Stage::loadInRangeActors(bool complete)
 				}
 				else
 				{
-					Stage::doAddChildActor
-					(
-						this, stageActorDescription->positionedActor, false, stageActorDescription->internalId
-					);
+					Actor actor = Stage::doAddChildActor(this, stageActorDescription->positionedActor, false);
+
+					if(!isDeleted(actor))
+					{
+						stageActorDescription->internalId = Actor::getInternalId(actor);
+					}
 				}
 			}
 		}
@@ -662,9 +663,7 @@ void Stage::loadInitialActors()
 				)
 			)
 			{
-				stageActorDescription->internalId = this->nextActorId++;
-				Actor actor = 
-					Stage::doAddChildActor(this, stageActorDescription->positionedActor, false, stageActorDescription->internalId);
+				Actor actor = Stage::doAddChildActor(this, stageActorDescription->positionedActor, false);
 				ASSERT(actor, "Stage::loadInitialActors: actor not loaded");
 
 				if(!isDeleted(actor))
@@ -687,11 +686,11 @@ void Stage::loadInitialActors()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
-Actor Stage::doAddChildActor(const PositionedActor* const positionedActor, bool permanent __attribute__ ((unused)), int16 internalId)
+Actor Stage::doAddChildActor(const PositionedActor* const positionedActor, bool permanent __attribute__ ((unused)))
 {
 	if(NULL != positionedActor)
 	{
-		Actor actor = Actor::createActor(positionedActor, internalId);
+		Actor actor = Actor::createActor(positionedActor, Stage::reserveChildId(this));
 		ASSERT(actor, "Stage::doAddChildActor: actor not loaded");
 
 		if(!isDeleted(actor))

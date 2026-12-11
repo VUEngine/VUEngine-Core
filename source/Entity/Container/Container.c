@@ -38,6 +38,7 @@ void Container::constructor(int16 internalId, const char* const name)
 	Base::constructor();
 
 	this->internalId = internalId;
+	this->nextChildId = 0;
 	this->pendingChildrenPurging = false;
 
 	this->localTransformation.position = Vector3D::zero();
@@ -381,6 +382,18 @@ int16 Container::getInternalId()
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+int16 Container::reserveChildId()
+{
+	int16 childId = this->nextChildId;
+
+	// Never negative: a negative ID means "none yet" (and the stage takes -1 for "not spawned")
+	this->nextChildId = 0x7FFF == childId ? 0 : childId + 1;
+
+	return childId;
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 const char* Container::getName()
 {
 	return this->name;
@@ -443,8 +456,15 @@ void Container::addChild(Container child)
 
 		if(NULL != child->parent)
 		{
+			// This also clears the child's ID: its former parent's numbering doesn't apply here
 			Container::removeChild(child->parent, child, false);			
 			Container::changeEnvironment(child, &environmentTransformation);
+		}
+
+		// Number the child among its new siblings, unless its ID was reserved from this container
+		if(0 > child->internalId)
+		{
+			child->internalId = Container::reserveChildId(this);
 		}
 
 		// Set new parent
@@ -498,6 +518,9 @@ void Container::removeChild(Container child, bool deleteChild)
 		if(VirtualList::removeData(this->children, child))
 		{
 			child->parent = NULL;
+
+			// Its ID was this container's numbering, which means nothing elsewhere: the next parent assigns one
+			child->internalId = -1;
 		}
 
 		return;
