@@ -837,8 +837,10 @@ static void Printer::out(uint8 x, uint8 y, const char* string, const char* font)
 
 					*(offsetDisplacement + (0 << 6)) =
 						(
-							// Offset of tileSet in char memory + respective char of character
-							offset + (string[i] - fontOffsetCache)								
+							// Offset of tileSet in char memory + respective char of character. The cast matters:
+							// char is signed on the V810, so codes from 128 on (accented letters) would go negative
+							// and pick a tile before the font
+							offset + (uint8)(string[i] - fontOffsetCache)
 						)
 						| (printer->mask << 14);					
 				}
