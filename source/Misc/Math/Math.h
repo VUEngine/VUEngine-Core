@@ -475,29 +475,53 @@ static inline float Math::squareRoot(float radicand)
 
 static inline fixed_t Math::squareRootFixed(fixed_ext_t radicand)
 {
-// Disable "warning: dereferencing type-punned pointer will break strict-aliasing rules"
-// Doom's code causes a warning because of breaking of aliasing rules
-#pragma GCC diagnostic ignored "-Wstrict-aliasing"
+	if(0 >= radicand)
+	{
+		return 0;
+	}
 
-	float radicandHelper = (float)radicand;
+	// In fixed point with F fractional bits, the result is sqrt(radicand / 2^F) * 2^F,
+	// which is sqrt(radicand * 2^F): the integer square root of the radicand with F
+	// zero bits appended. It is computed digit by digit (two bits of the radicand give
+	// one bit of the root), so it only takes shifts, additions and comparisons. When F
+	// is odd, the radicand is doubled first to make the remaining appended bits even
+	// (it is positive, so doubling it still fits in 32 unsigned bits).
+	uint32 operand = (uint32)radicand << (__FIXED_TO_I_BITS & 1);
+	uint32 root = 0;
+	uint32 remainder = 0;
+	int16 pairs = 16 + (__FIXED_TO_I_BITS >> 1);
+	int16 pair = 0;
 
-	float x = radicandHelper * 0.5F;
-	float y = radicandHelper;
-	long i = *(long*)&y;
-	i = 0x5f3759df - (i >> 1);
-	y = *(float*)&i;
-	y = y * (1.5F - ( x * y * y ));
+	// Leading pairs of zeros don't produce anything
+	while(0 == (operand >> 30))
+	{
+		operand <<= 2;
+		pair++;
+	}
 
-	// Rounded explicitly: the cast alone would truncate on some platforms and round on others (see __F_FLOOR)
-#if __FIXED_POINT_TYPE == 13
-	return (fixed_t)__F_ROUND(90.6f * radicandHelper * y);
-#else 
-#if __FIXED_POINT_TYPE == 6
-	return (fixed_t)__F_ROUND(8 * radicandHelper * y);
-#else
-	return (fixed_t)__F_TO_FIXED(radicandHelper * y);
-#endif
-#endif
+	for(; pair < pairs; pair++)
+	{
+		remainder = (remainder << 2) | (operand >> 30);
+		operand <<= 2;
+		root <<= 1;
+
+		uint32 trial = (root << 1) | 1;
+
+		if(remainder >= trial)
+		{
+			remainder -= trial;
+			root |= 1;
+		}
+	}
+
+	// Round to the nearest: (root + 0.5)^2 = root^2 + root + 0.25, and remainder is
+	// what is left over root^2
+	if(remainder > root)
+	{
+		root++;
+	}
+
+	return (fixed_t)root;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
