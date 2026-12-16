@@ -138,6 +138,37 @@ static inline fix7_9_ext Body::doComputeInstantaneousSpeed
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 
+static inline Vector3D Body::computeDirection(Vector3D vector, fixed_t length)
+{
+	Vector3D direction = Vector3D::zero();
+
+	if(0 == length)
+	{
+		return direction;
+	}
+
+	// Same result as Vector3D::scalarDivision, but a division takes far longer than
+	// a comparison and an idle axis (like z in a game played on a plane) always gives 0
+	if(0 != vector.x)
+	{
+		direction.x = __FIXED_DIV(vector.x, length);
+	}
+
+	if(0 != vector.y)
+	{
+		direction.y = __FIXED_DIV(vector.y, length);
+	}
+
+	if(0 != vector.z)
+	{
+		direction.z = __FIXED_DIV(vector.z, length);
+	}
+
+	return direction;
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' PUBLIC METHODS
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -1197,7 +1228,7 @@ void Body::computeDirectionAndSpeed(bool useExternalForceForDirection)
 	{
 		this->previousSpeed = this->speed;
 		this->speed = Vector3D::length(this->velocity);
-		this->direction = Vector3D::normalize(this->externalForce);
+		this->direction = Body::computeDirection(this->externalForce, Vector3D::length(this->externalForce));
 		this->velocity = Vector3D::scalarProduct(this->direction, this->speed);
 	}
 	else
@@ -1206,7 +1237,7 @@ void Body::computeDirectionAndSpeed(bool useExternalForceForDirection)
 		this->previousSpeed = this->speed;
 		this->speed = Vector3D::length(this->velocity);
 
-		this->direction = Vector3D::scalarDivision(this->velocity, this->speed);
+		this->direction = Body::computeDirection(this->velocity, this->speed);
 #else
 		this->previousSpeed = this->speed;
 		this->speed = __FIXED_TO_FIX7_9_EXT(Math::squareRootFixed(Vector3D::squareLength(this->velocity)));
