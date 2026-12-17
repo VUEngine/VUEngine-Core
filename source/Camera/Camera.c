@@ -355,7 +355,7 @@ void Camera::focus()
 	this->lastDisplacement = Vector3D::sub(this->transformation.position, this->lastDisplacement);
 
 #ifdef __SHOW_CAMERA_STATUS
-	Camera::print(1, 1, true);
+	Camera::print(this, 1, 1, true);
 #endif
 }
 

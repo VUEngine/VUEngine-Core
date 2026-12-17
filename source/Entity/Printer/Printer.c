@@ -119,7 +119,7 @@ static void Printer::loadFonts(FontSpec** fontSpecs)
 
 	if(NULL == printer->activePrintingSprite)
 	{
-		Printer::addSprite(printer);
+		Printer::addSprite();
 	}
 }
 
@@ -910,7 +910,7 @@ void Printer::reset()
 {
 	this->activePrintingSprite = NULL;
 
-	Printer::releaseFonts(this);
+	Printer::releaseFonts();
 	Printer::resetScreenPosition();
 	Printer::setOrientation(kPrintingOrientationHorizontal);
 	Printer::setTextDirection(kPrintingDirectionLTR);

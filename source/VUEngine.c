@@ -175,7 +175,7 @@ static ToolState VUEngine::getActiveToolState()
 
 static uint16 VUEngine::getGameFrameDuration()
 {
-	return DisplayUnit::getGameFrameDuration(DisplayUnit::getInstance());
+	return DisplayUnit::getGameFrameDuration();
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -248,7 +248,7 @@ bool VUEngine::onEvent(ListenerObject eventFirer, uint16 eventCode)
 	{
 		case kEventDisplayUnitGameStart:
 		{
-			VUEngine::gameFrameStarted(this, DisplayUnit::getGameFrameDuration(eventFirer));
+			VUEngine::gameFrameStarted(this, DisplayUnit::getGameFrameDuration());
 
 			return true;
 		}
@@ -370,8 +370,8 @@ void VUEngine::cleaniningStatesStack()
 {
 	Hardware::disableInterrupts();
 
-	DisplayUnit::stopDisplaying(DisplayUnit::getInstance());
-	DisplayUnit::stopDrawing(DisplayUnit::getInstance());
+	DisplayUnit::stopDisplaying();
+	DisplayUnit::stopDrawing();
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -384,8 +384,8 @@ void VUEngine::pushingState()
 
 	Hardware::disableInterrupts();
 
-	DisplayUnit::stopDisplaying(DisplayUnit::getInstance());
-	DisplayUnit::stopDrawing(DisplayUnit::getInstance());
+	DisplayUnit::stopDisplaying();
+	DisplayUnit::stopDrawing();
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -394,8 +394,8 @@ void VUEngine::swappingState()
 {
 	Hardware::disableInterrupts();
 	
-	DisplayUnit::stopDisplaying(DisplayUnit::getInstance());
-	DisplayUnit::stopDrawing(DisplayUnit::getInstance());
+	DisplayUnit::stopDisplaying();
+	DisplayUnit::stopDrawing();
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -404,8 +404,8 @@ void VUEngine::poppingState()
 {
 	Hardware::disableInterrupts();
 
-	DisplayUnit::stopDisplaying(DisplayUnit::getInstance());
-	DisplayUnit::stopDrawing(DisplayUnit::getInstance());
+	DisplayUnit::stopDisplaying();
+	DisplayUnit::stopDrawing();
 
 #ifdef __TOOLS
 	this->activeToolState = __GET_CAST(ToolState, this->currentGameState);
@@ -423,8 +423,8 @@ void VUEngine::changedState()
 
 	this->currentGameState = GameState::safeCast(StateMachine::getCurrentState(this->stateMachine));
 
-	DisplayUnit::startDrawing(DisplayUnit::getInstance());
-	DisplayUnit::startDisplaying(DisplayUnit::getInstance());
+	DisplayUnit::startDrawing();
+	DisplayUnit::startDisplaying();
 
 	VUEngine::fireEvent(this, kEventGameChangedState);
 
