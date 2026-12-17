@@ -1,0 +1,9 @@
+{
+	"name": "vuengine-virtual-c-transpiler",
+	"private": true,
+	"description": "Transpiles VUEngine's Virtual C to C. Runs on Node >= 22.18 (or Electron's Node) with no dependencies.",
+	"type": "module",
+	"scripts": {
+		"test": "node --test test/"
+	}
+}

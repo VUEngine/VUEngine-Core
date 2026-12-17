@@ -1,0 +1,313 @@
+// Run with: node --test test/   (or ELECTRON_RUN_AS_NODE=1 <VUEngine Studio> --test test/)
+
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { ClassIndex, ClassTable, listFiles } from "../classes.ts";
+import { Diagnostics } from "../diagnostics.ts";
+import { transpileHeader } from "../header.ts";
+import { tokenize } from "../lexer.ts";
+import { transpileSource } from "../source.ts";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const engineHome = path.resolve(here, "../../../..");
+
+// A miniature engine: each test gets its own copy so the parse cache never mixes them up.
+const FIXTURE: Record<string, string> = {
+	"Object.h": `
+abstract class Object : Object
+{
+	void* vTable;
+	static Object getCast(void* object, ClassPointer a, ClassPointer b);
+	void constructor();
+	bool mutateTo(const void* targetClass);
+}
+`,
+	"Shape.h": `
+#include <Object.h>
+class Point;
+abstract class Shape : Object
+{
+	int16 x;
+	void constructor(int16 x);
+	void moveBy(int16 dx);
+	virtual int32 area() = 0;
+	virtual void draw(bool force);
+	static Shape fromSpec(const void* spec);
+}
+`,
+	"Square.h": `
+#include <Shape.h>
+class Square : Shape
+{
+	int16 side;
+	void constructor(int16 x, int16 side);
+	override int32 area();
+	override void draw(bool force);
+	void grow();
+}
+`,
+	"Registry.h": `
+singleton class Registry : Object
+{
+	int32 count;
+	void add(Shape shape);
+}
+`,
+	"Math2.h": `
+static class Math2 : Object
+{
+	static int32 twice(int32 value);
+}
+static inline int32 Math2::twice(int32 value)
+{
+	return value << 1;
+}
+`,
+};
+
+function setup(extra: Record<string, string> = {}): { dir: string; table: ClassTable; diags: Diagnostics } {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vc-test-"));
+	fs.mkdirSync(path.join(dir, "source"));
+
+	for(const [name, text] of Object.entries({ ...FIXTURE, ...extra })) {
+		fs.writeFileSync(path.join(dir, "source", name), text);
+	}
+
+	const diags = new Diagnostics();
+	const table = new ClassTable(ClassIndex.build([{ name: "core", home: dir }]), diags);
+	return { dir, table, diags };
+}
+
+function source(code: string, extra: Record<string, string> = {}): { out: string; diags: Diagnostics } {
+	const { dir, table, diags } = setup({ ...extra, "Test.c": code });
+	const out = transpileSource(path.join(dir, "source", "Test.c"), table, diags).output;
+	return { out, diags };
+}
+
+function header(name: string, extra: Record<string, string> = {}): { out: string; diags: Diagnostics } {
+	const { dir, table, diags } = setup(extra);
+	const out = transpileHeader(path.join(dir, "source", name), table, diags).output;
+	return { out, diags };
+}
+
+function messages(diags: Diagnostics): string[] {
+	return diags.list.map((d) => `${d.severity}: ${d.message}`);
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————— lexer
+
+test("the lexer is lossless on every engine source file", () => {
+	const files = [...listFiles(path.join(engineHome, "source"), ".h"), ...listFiles(path.join(engineHome, "source"), ".c")];
+	assert.ok(files.length > 100);
+
+	for(const file of files) {
+		const text = fs.readFileSync(file, "utf8");
+		assert.equal(tokenize(text).map((t) => t.text).join(""), text, file);
+	}
+});
+
+test("the lexer keeps directives, splices and literals apart", () => {
+	const tokens = tokenize("#define A(x) \\\n  Foo::bar(x)\nint s = \"Foo::bar\";\n#include <new/delete.h>\n");
+	const end = tokens.findIndex((t) => t.kind === "newline");
+	const define = tokens.slice(0, end).map((t) => t.text).join("");
+	assert.equal(define, "#define A(x) \\\n  Foo::bar(x)");
+	assert.ok(tokens.some((t) => t.kind === "string" && t.text === "\"Foo::bar\""));
+	assert.ok(tokens.some((t) => t.kind === "opaque" && t.text === "<new/delete.h>"));
+});
+
+//——————————————————————————————————————————————————————————————————————————————————————————— headers
+
+test("headers: class declarations become the class macros, keeping line numbers", () => {
+	const { out, diags } = header("Square.h");
+	assert.deepEqual(messages(diags), []);
+	assert.match(out, /#define Square_METHODS\(ClassName\) Shape_METHODS\(ClassName\)\n/);
+	assert.match(out, /#define Square_SET_VTABLE\(ClassName\) Shape_SET_VTABLE\(ClassName\) __VIRTUAL_SET\(ClassName, Square, area\); __VIRTUAL_SET\(ClassName, Square, draw\);/);
+	assert.match(out, /#define Square_ATTRIBUTES Shape_ATTRIBUTES int16 side;/);
+	assert.match(out, /__CLASS\(Square\);/);
+	assert.match(out, /void Square_constructor\(void\* _this, int16 x, int16 side\);/);
+	assert.match(out, /int32 Square_area\(void\* _this\);/);
+	assert.match(out, /void Square_destructor\(void\* _this\);/);
+	assert.match(out, /Square Square_new\(int16 x, int16 side\);/);
+});
+
+test("headers: pure virtual methods are declared but not set", () => {
+	const { out } = header("Shape.h");
+	assert.match(out, /__VIRTUAL_DEC\(ClassName, int32, area, ClassName\);/);
+	assert.match(out, /__VIRTUAL_DEC\(ClassName, void, draw, ClassName, bool force\);/);
+	assert.doesNotMatch(out, /__VIRTUAL_SET\(ClassName, Shape, area\)/);
+	assert.match(out, /Shape Shape_fromSpec\(const void\* spec\);/);
+	assert.doesNotMatch(out, /Shape_new/);
+});
+
+test("headers: forward declarations are guarded and followed by #line", () => {
+	const { out } = header("Shape.h");
+	assert.match(out, /#ifndef FORWARD_DECLARE_Point\n#define FORWARD_DECLARE_Point\n__FORWARD_CLASS\(Point\);\n#endif\n#line 3\n/);
+});
+
+test("headers: static inline methods", () => {
+	const { out, diags } = header("Math2.h");
+	assert.deepEqual(messages(diags), []);
+	assert.match(out, /__CLASS_FUNDAMENTAL_METHODS\(Math2\);/);
+	assert.match(out, /inline int32 Math2_twice\(int32 value\)\n\{/);
+});
+
+test("headers: override without a virtual base method is an error", () => {
+	const { diags } = header("Bad.h", { "Bad.h": "class Bad : Shape\n{\n\tvoid constructor();\n\toverride void spin();\n\toverride int32 area();\n}\n" });
+	assert.deepEqual(messages(diags), ["error: Bad::spin is marked override, but no base class of Bad declares a virtual method spin"]);
+});
+
+test("headers: re-declaring a virtual method as virtual is an error", () => {
+	const { diags } = header("Bad.h", { "Bad.h": "abstract class Bad : Shape\n{\n\tvirtual void draw(bool force);\n}\n" });
+	assert.match(messages(diags)[0], /already virtual in Shape/);
+});
+
+test("headers: mutation classes cannot add attributes", () => {
+	const { diags } = header("Bad.h", { "Bad.h": "mutation class Bad : Square\n{\n\tint32 extra;\n}\n" });
+	assert.match(messages(diags)[0], /mutation class Bad cannot add attributes/);
+});
+
+const PURE: Record<string, string> = {
+	"Brush.h": "class Brush : Object\n{\n\tvoid constructor();\n\tvirtual void paint() = 0;\n}\n",
+	"Pen.h": "class Pen : Brush\n{\n\tvoid constructor();\n}\n",
+	"Marker.h": "class Marker : Pen\n{\n\tvoid constructor();\n\toverride void paint();\n}\n",
+};
+
+test("headers: pure virtual methods make a class abstract, as in C++", () => {
+	for(const name of ["Brush.h", "Pen.h"]) {
+		const { out, diags } = header(name, PURE);
+		assert.deepEqual(messages(diags), [], name);
+		assert.doesNotMatch(out, /_new\(/, `${name} gets no allocator`);
+	}
+
+	const { out } = header("Marker.h", PURE);
+	assert.match(out, /Marker Marker_new\(void\);/);
+});
+
+test("sources: instantiating a class with unimplemented pure virtual methods is an error", () => {
+	const { diags } = source("void f(void)\n{\n\tnew Pen();\n\tnew Marker();\n}\n", PURE);
+	assert.deepEqual(messages(diags), ["error: cannot instantiate abstract class Pen (it doesn't implement paint)"]);
+});
+
+test("headers: concrete classes need a constructor", () => {
+	const { diags } = header("Bad.h", { "Bad.h": "class Bad : Object\n{\n}\n" });
+	assert.match(messages(diags)[0], /must declare a constructor/);
+});
+
+//——————————————————————————————————————————————————————————————————————————————————————————— sources
+
+const SQUARE_C = `#include <Square.h>
+friend class Shape;
+
+void Square::constructor(int16 x, int16 side)
+{
+	Base::constructor(x);
+	this->side = side;
+}
+
+void Square::destructor()
+{
+	Base::destructor();
+}
+
+int32 Square::area()
+{
+	return this->side * this->side;
+}
+
+void Square::draw(bool force)
+{
+	Base::draw(this, force);
+	Square::moveBy(this, 1);
+	Square::grow(this);
+	Shape::draw(this, "Square::draw");
+}
+
+void Square::grow()
+{
+	Shape shape = new Square(0, 1);
+	delete shape;
+	Registry::add(Registry::getInstance(), Math2::twice(2));
+}
+`;
+
+test("sources: definitions, prelude and allocator", () => {
+	const { out, diags } = source(SQUARE_C);
+	assert.equal(out.split("\n").length, SQUARE_C.split("\n").length, "line count is preserved");
+	assert.match(out, /__CLASS_FRIEND_DEFINITION\(Shape\);/);
+	assert.match(out, /__CLASS_DEFINITION\(Square, Shape\) void Square_constructor\(void\* _this __attribute__\(\(unused\)\), int16 x, int16 side\);/);
+	assert.match(out, /__CLASS_NEW_DEFINITION\(Square, int16 x, int16 side\)__CLASS_NEW_END\(Square, this, x, side\);/);
+	assert.match(out, /\{__CHECK_STACK_STATUS NM_ASSERT\(!isDeleted\(_this\), "Square::area: null this"\); Square this/);
+	assert.ok(diags.list.every((d) => d.severity !== "error"), diags.format());
+});
+
+test("sources: calls are resolved through the hierarchy", () => {
+	const { out } = source(SQUARE_C);
+	assert.match(out, /__CONSTRUCT_BASE\(Shape, this, x\)/);
+	assert.match(out, /__DESTROY_BASE;/);
+	assert.match(out, /__CALL_BASE_METHOD\(Shape, draw, this, force\)/);
+	assert.match(out, /Shape_moveBy\(\(Shape\)this, 1\)/);
+	assert.match(out, /Square_grow\(this\)/);
+	assert.match(out, /Square_new\(0, 1\)/);
+	assert.match(out, /__DELETE\( shape\);/);
+	assert.match(out, /Registry_add\(Registry_getInstance\(\(ClassPointer\)&Square_getBaseClass\), Math2_twice\(2\)\)/);
+});
+
+test("sources: virtual calls go through the vtable; strings are untouched", () => {
+	const { out } = source(SQUARE_C);
+	assert.match(out, /__VIRTUAL_CALL\(Shape, draw, this, "Square::draw"\)/);
+});
+
+test("sources: calling an abstract base method is an error", () => {
+	const { diags } = source(SQUARE_C.replace("return this->side * this->side;", "return Base::area(this);"));
+	assert.ok(messages(diags).includes("error: Base::area is abstract in Shape: there is no implementation to call"));
+});
+
+test("sources: static mismatches between declaration and definition are errors", () => {
+	const { diags } = source(SQUARE_C.replace("void Square::grow()", "static void Square::grow()"));
+	assert.ok(messages(diags).includes("error: Square::grow is not declared static, but its definition starts with \"static\""));
+});
+
+test("sources: instantiating abstract classes is an error", () => {
+	const { diags } = source(SQUARE_C.replace("new Square(0, 1)", "new Shape(0)"));
+	assert.ok(messages(diags).includes("error: cannot instantiate abstract class Shape"));
+});
+
+test("sources: wrong argument counts are reported", () => {
+	const { diags } = source(SQUARE_C.replace("Math2::twice(2)", "Math2::twice(2, 3)"));
+	assert.ok(messages(diags).includes("warning: static method Math2::twice takes 1 argument, but 2 are passed"));
+});
+
+test("sources: constructors and destructors are never inherited, even as addresses", () => {
+	const { out } = source(`void* f(void)\n{\n\treturn (void*)Registry::destructor == (void*)&Registry::constructor ? NULL : NULL;\n}\n`);
+	assert.match(out, /\(void\*\)Registry_destructor == \(void\*\)&Registry_constructor/);
+});
+
+test("sources: a private method can't reuse the name of an inherited one", () => {
+	const code = SQUARE_C.replace("void Square::grow()", "void Square::moveBy(int16 dx)\n{\n}\n\nvoid Square::grow()");
+	const { diags } = source(code);
+	assert.ok(messages(diags).some((m) => m.startsWith("error: Square::moveBy is not declared in Square's header but has the name of the inherited Shape::moveBy")),
+		diags.format());
+});
+
+test("sources: methods declared in the header hide inherited ones everywhere (C++ name hiding)", () => {
+	const square = FIXTURE["Square.h"].replace("\tvoid grow();", "\tvoid grow();\n\tvoid moveBy(int16 dx);");
+	const code = SQUARE_C.replace("void Square::grow()", "void Square::moveBy(int16 dx)\n{\n}\n\nvoid Square::grow()");
+	const { out, diags } = source(code, { "Square.h": square });
+	assert.ok(diags.list.every((d) => d.severity !== "error"), diags.format());
+	assert.match(out, /Square_moveBy\(this, 1\)/);
+});
+
+test("sources: macros spanning lines keep their line splices", () => {
+	const { out } = source(`#define DRAW(s) \\\n\tSquare::draw \\\n\t(s, true)\n`);
+	assert.equal(out, `#define DRAW(s) \\\n\t__VIRTUAL_CALL(Square, draw, \\\ns, true)\n`);
+});
+
+test("sources: delete inside expressions and plain identifiers", () => {
+	const { out } = source(`void f(Shape a, Shape b)\n{\n\tif(a) delete a; else delete (Shape)b;\n\tint delete = 0;\n}\n`);
+	assert.match(out, /__DELETE\( a\); else __DELETE\( \(Shape\)b\);/);
+	assert.match(out, /int delete = 0;/);
+});
