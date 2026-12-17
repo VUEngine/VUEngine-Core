@@ -60,10 +60,10 @@ class WireframeManager : ComponentManager
 	/// @return Component type
 	override uint32 getType();
 
-	/// Enable the manager.
+	/// Enable wireframe rendering and drawing.
 	override void enable();
 
-	/// Disable the manager.
+	/// Disable wireframe rendering and drawing.
 	override void disable();
 
 	/// Create a wireframe with the provided spec.
@@ -71,12 +71,6 @@ class WireframeManager : ComponentManager
 	/// @param wireframeSpec: Spec to use to create the wireframe
 	/// @return Created wireframe
 	override Wireframe create(Entity owner, const WireframeSpec* wireframeSpec);
-
-	/// Enable wireframe rendering and drawing.
-	void enable();
-
-	/// Disable wireframe rendering and drawing.
-	void disable();
 
 	/// Prepare wireframe's graphical data for drawing
 	/// @param deferred: If false, all the rendering pipeline is executed at once

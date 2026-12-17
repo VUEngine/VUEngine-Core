@@ -45,15 +45,15 @@ static class Terminal : Object
 
 	/// Prints the provided text to the emulator's Terminal prefixed with INFO:.
 	/// @param text: Pointer to the string to print
-	static void info(const char* text)
+	static void info(const char* text);
 
 	/// Prints the provided text to the emulator's Terminal prefixed with WARNING:.
 	/// @param text: Pointer to the string to print
-	static void warning(const char* text)
+	static void warning(const char* text);
 
 	/// Prints the provided text to the emulator's Terminal prefixed with ERROR:.
 	/// @param text: Pointer to the string to print
-	static void error(const char* text)
+	static void error(const char* text);
 }
 
 #endif

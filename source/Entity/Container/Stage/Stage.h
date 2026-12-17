@@ -229,6 +229,12 @@ class Stage : Container
 	/// @param stageSpec: Specification that determines how to configure the stage
 	void constructor(StageSpec* stageSpec);
 	
+	/// Process an event that the instance is listening for.
+	/// @param eventFirer: ListenerObject that signals the event
+	/// @param eventCode: Code of the firing event
+	/// @return False if the listener has to be removed; true to keep it
+	override bool onEvent(ListenerObject eventFirer, uint16 eventCode);
+
 	/// Prepare to suspend this instance's logic.
 	override void suspend();
 
