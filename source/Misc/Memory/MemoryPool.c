@@ -53,131 +53,40 @@ static uint8* MemoryPool::allocate(int32 numberOfBytes)
 
 	Hardware::suspendInterrupts();
 
-	uint16 pool = memoryPool->lastPool;
-	uint32 blockSize = memoryPool->poolSizes[pool][eBlockSize];
+	// Start at the pool with the smallest blocks that fit the request; the loop then moves
+	// towards the pools with bigger blocks if it is exhausted
+	uint32 words = ((uint32)numberOfBytes + 3) >> 2;
+	uint16 pool = __MEMORY_POOLS;
 
-	if(blockSize > (uint32)numberOfBytes)
+	if(__MEMORY_POOL_SIZE_LOOKUP_ENTRIES > words)
 	{
-		pool = __MEMORY_POOLS;
-	}
-	else
-	{
-		pool++;
+		pool = memoryPool->poolForSize[words];
 	}
 
 	while(0 != pool--)
 	{
-		blockSize = memoryPool->poolSizes[pool][eBlockSize];
-
-		if((uint32)numberOfBytes > blockSize)
+		if((uint32)numberOfBytes > memoryPool->poolSizes[pool][eBlockSize])
 		{
 			continue;
 		}
 
-		uint8* poolLocationStart = &memoryPool->poolLocation[pool][0];
-		uint8* poolLocationLeft = memoryPool->poolLastFreeBlock[pool];
-		uint8* poolLocationRight = poolLocationLeft + blockSize;
-		uint8* poolLocationEnd = poolLocationStart + memoryPool->poolSizes[pool][ePoolSize] - blockSize;
-		uint8* poolLocation = NULL;
+		uint16 freeBlockOffset = memoryPool->poolFreeHead[pool];
 
-		do
+		if(__MEMORY_POOL_FREE_LIST_END != freeBlockOffset)
 		{
-			if(poolLocationRight <= poolLocationEnd)
-			{
-				if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationRight))
-				{
-					poolLocation = poolLocationRight;
-					break;
-				}
-				
-				if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationEnd))
-				{
-					poolLocation = poolLocationEnd;
-					break;
-				}
+			uint16* block = (uint16*)&memoryPool->poolLocation[pool][freeBlockOffset];
 
-				poolLocationRight += blockSize;
-				poolLocationEnd -= blockSize;
-			}
-			else
-			{
-				while(poolLocationLeft >= poolLocationStart)
-				{
-					if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationLeft))
-					{
-						poolLocation = poolLocationLeft;
-						break;
-					}
-					
-					if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationStart))
-					{
-						poolLocation = poolLocationStart;
-						break;
-					}
+			// Unlink the block from the list of free blocks
+			memoryPool->poolFreeHead[pool] = block[1];
 
-					poolLocationLeft -= blockSize;
-					poolLocationStart += blockSize;
-				}
-
-				break;
-			}
-
-			if(poolLocationLeft >= poolLocationStart)
-			{
-				if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationLeft))
-				{
-					poolLocation = poolLocationLeft;
-					break;
-				}
-				
-				if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationStart))
-				{
-					poolLocation = poolLocationStart;
-					break;
-				}
-
-				poolLocationLeft -= blockSize;
-				poolLocationStart += blockSize;
-			}
-			else
-			{
-				while(poolLocationRight <= poolLocationEnd)
-				{
-					if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationRight))
-					{
-						poolLocation = poolLocationRight;
-						break;
-					}
-					
-					if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)poolLocationEnd))
-					{
-						poolLocation = poolLocationEnd;
-						break;
-					}
-
-					poolLocationRight += blockSize;
-					poolLocationEnd -= blockSize;
-				}
-
-				break;
-			}
-		}
-		while(true);
-		// Keep looking for a free block on a bigger pool
-
-		if(NULL != poolLocation)
-		{
-			*((uint16*)poolLocation) = __MEMORY_USED_BLOCK_FLAG;
-#ifndef __BYPASS_MEMORY_MANAGER_WHEN_DELETING
-			*((uint16*)poolLocation + 1) = (uint16)pool;
-#endif
-			memoryPool->poolLastFreeBlock[pool] = poolLocation;
-			memoryPool->lastPool = pool;
+			block[0] = __MEMORY_USED_BLOCK_FLAG;
+			block[1] = (uint16)pool;
 
 			Hardware::resumeInterrupts();
-			return poolLocation;
+			return (uint8*)block;
 		}
 
+		// Keep looking for a free block on a bigger pool
 		memoryPool->poolOverflows[pool]++;
 	}
 
@@ -214,7 +123,15 @@ static void MemoryPool::free(uint8* object)
 		return;
 	}
 
-	uint16 pool = *((uint16*)object + 1);
+	uint16* block = (uint16*)object;
+
+	// Already free: linking it again would corrupt the list of free blocks
+	if(__MEMORY_FREE_BLOCK_FLAG == block[0])
+	{
+		return;
+	}
+
+	uint16 pool = block[1];
 
 	if(__MEMORY_NO_POOL == pool)
 	{
@@ -231,35 +148,30 @@ static void MemoryPool::free(uint8* object)
 		return;
 	}
 
+	uint32 offset = (uint32)(object - memoryPool->poolLocation[pool]);
+
 #ifdef __DEBUG
-	// Get the total objects in the pool
-	uint32 numberOfBlocks = memoryPool->poolSizes[pool][ePoolSize] / memoryPool->poolSizes[pool][eBlockSize];
+	if
+	(
+		memoryPool->poolSizes[pool][ePoolSize] <= offset 
+		|| 
+		0 != offset % memoryPool->poolSizes[pool][eBlockSize]
+	)
+	{
+		Error::triggerException("MemoryPool::free: deleting something not allocated", NULL);
+		return;
+	}
+#endif
 
 	Hardware::suspendInterrupts();
 
-	// Look for the pool in which it is allocated
-	for(uint32 i = 0, displacement = 0; i < numberOfBlocks; i++, displacement += memoryPool->poolSizes[pool][eBlockSize])
-	{
-		// If the object has been found
-		if(object == &memoryPool->poolLocation[pool][displacement])
-		{
-			// Free the block
-			memoryPool->poolLastFreeBlock[pool] = object;
-			*(uint32*)object = __MEMORY_FREE_BLOCK_FLAG;
-
-			Hardware::resumeInterrupts();
-			return;
-		}
-	}
+	// Link the block at the head of its pool's list of free blocks: it must point to the
+	// current head before becoming the head itself
+	block[1] = memoryPool->poolFreeHead[pool];
+	block[0] = __MEMORY_FREE_BLOCK_FLAG;
+	memoryPool->poolFreeHead[pool] = (uint16)offset;
 
 	Hardware::resumeInterrupts();
-
-	Error::triggerException("MemoryPool::free: deleting something not allocated", NULL);
-#else
-	// Set address as free
-	memoryPool->poolLastFreeBlock[pool] = object;
-	*(uint32*)object = __MEMORY_FREE_BLOCK_FLAG;
-#endif
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -286,7 +198,7 @@ static void MemoryPool::printResumedUsage(int32 x, int32 y)
 		uint32 totalBlocks = memoryPool->poolSizes[pool][ePoolSize] / memoryPool->poolSizes[pool][eBlockSize];
 		for(displacement = 0, i = 0, totalUsedBlocks = 0 ; i < totalBlocks; i++, displacement += memoryPool->poolSizes[pool][eBlockSize])
 		{
-			if(memoryPool->poolLocation[pool][displacement])
+			if(__MEMORY_FREE_BLOCK_FLAG != *((uint16*)&memoryPool->poolLocation[pool][displacement]))
 			{
 				totalUsedBlocks++;
 			}
@@ -340,7 +252,7 @@ static void MemoryPool::printDetailedUsage(int32 x, int32 y)
 		uint32 totalBlocks = memoryPool->poolSizes[pool][ePoolSize] / memoryPool->poolSizes[pool][eBlockSize];
 		for(displacement = 0, i = 0, totalUsedBlocks = 0 ; i < totalBlocks; i++, displacement += memoryPool->poolSizes[pool][eBlockSize])
 		{
-			if(*((uint32*)&memoryPool->poolLocation[pool][displacement]))
+			if(__MEMORY_FREE_BLOCK_FLAG != *((uint16*)&memoryPool->poolLocation[pool][displacement]))
 			{
 				totalUsedBlocks++;
 			}
@@ -411,7 +323,22 @@ void MemoryPool::reset()
 	// Initialize pool's sizes and pointers
 	__SET_MEMORY_POOL_ARRAYS
 
-	this->lastPool = __MEMORY_POOLS >> 1;
+	// Map each request size to the pool with the smallest blocks that fit it. The pools are
+	// declared from the biggest blocks to the smallest, which allocate relies on to fall
+	// back to bigger pools, so the best fit is the last one, by index, that fits.
+	for(uint32 words = 0; words < __MEMORY_POOL_SIZE_LOOKUP_ENTRIES; words++)
+	{
+		this->poolForSize[words] = 0;
+
+		for(pool = __MEMORY_POOLS; 0 < pool; pool--)
+		{
+			if((words << 2) <= this->poolSizes[pool - 1][eBlockSize])
+			{
+				this->poolForSize[words] = (uint8)pool;
+				break;
+			}
+		}
+	}
 
 	// Clear all memory pool entries (byte by byte: a word write at every byte offset would
 	// write 3 bytes past the end of each pool on CPUs that allow unaligned accesses)
@@ -421,7 +348,46 @@ void MemoryPool::reset()
 		{
 			this->poolLocation[pool][i] = __MEMORY_FREE_BLOCK_FLAG;
 		}
+
+		MemoryPool::linkFreeBlocks(this, pool);
 	}
+}
+
+//——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+void MemoryPool::linkFreeBlocks(uint32 pool)
+{
+	uint32 blockSize = this->poolSizes[pool][eBlockSize];
+	uint32 poolSize = this->poolSizes[pool][ePoolSize];
+
+	// Offsets must fit in the block's second half-word, and the last one can't be
+	// mistaken for the end of the list. Pool sizes are uint16, so this always holds;
+	// the check is here in case that ever changes
+	if(__MEMORY_POOL_FREE_LIST_END <= poolSize)
+	{
+#ifndef __SHIPPING
+		Error::triggerException("MemoryPool::linkFreeBlocks: pool too big", NULL);
+#endif
+	}
+
+	// The list starts at the lowest address, so blocks are handed out in the same order
+	// as before when the pool is empty
+	uint16 nextOffset = __MEMORY_POOL_FREE_LIST_END;
+
+	for(uint32 offset = poolSize - (poolSize % blockSize); 0 < offset;)
+	{
+		offset -= blockSize;
+
+		uint16* block = (uint16*)&this->poolLocation[pool][offset];
+
+		if(__MEMORY_FREE_BLOCK_FLAG == block[0])
+		{
+			block[1] = nextOffset;
+			nextOffset = (uint16)offset;
+		}
+	}
+
+	this->poolFreeHead[pool] = nextOffset;
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -436,9 +402,10 @@ void MemoryPool::cleanUp()
 		uint32 i = 0;
 		for(; i < this->poolSizes[pool][ePoolSize]; i += this->poolSizes[pool][eBlockSize])
 		{
-			if(!*((uint32*)&this->poolLocation[pool][i]))
+			if(__MEMORY_FREE_BLOCK_FLAG == *((uint16*)&this->poolLocation[pool][i]))
 			{
-				uint32 j = i;
+				// Keep the header: its second half-word links the block to the next free one
+				uint32 j = i + __DYNAMIC_STRUCT_PAD;
 				for(; j < i + this->poolSizes[pool][eBlockSize]; j++)
 				{
 					this->poolLocation[pool][j] = 0;

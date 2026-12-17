@@ -41,13 +41,6 @@
 #define __OBFUSCATE_NAME(value)			(#value)
 #endif
 
-/// Optimized memory free in release mode,
-#ifndef __RELEASE
-#undef __BYPASS_MEMORY_MANAGER_WHEN_DELETING
-#else
-#define __BYPASS_MEMORY_MANAGER_WHEN_DELETING
-#endif
-
 /// Flag to mark a memory block as used by an object, as opposed to a simple struct
 #define __OBJECT_MEMORY_FOOT_PRINT		(uint16)(__MEMORY_USED_BLOCK_FLAG - sizeof(uint16) * 8)
 
@@ -175,7 +168,7 @@
 		}																																\
 		else if(__MEMORY_USED_BLOCK_FLAG == *(uint16*)((uint32)object - __DYNAMIC_STRUCT_PAD))											\
 		{																																\
-			*(uint32*)((uint32)object - __DYNAMIC_STRUCT_PAD) = __MEMORY_FREE_BLOCK_FLAG;												\
+			MemoryPool_free((uint8*)((uint32)object - __DYNAMIC_STRUCT_PAD));															\
 		}																																\
 		else 																															\
 		{																																\
@@ -270,7 +263,7 @@
 /// @return True if the object is not NULL nor destroyed; false otherwise
 #define __IS_OBJECT_ALIVE(object)																										\
 																																		\
-	(object && (__MEMORY_FREE_BLOCK_FLAG != *(uint32*)((uint32)object - __DYNAMIC_STRUCT_PAD)))											\
+	(object && (__MEMORY_FREE_BLOCK_FLAG != *(uint16*)((uint32)object - __DYNAMIC_STRUCT_PAD)))											\
 
 /// Check if an object is not destroyed.
 /// @param object: Oject to check
