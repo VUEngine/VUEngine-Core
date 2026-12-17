@@ -51,8 +51,8 @@ void Stopwatch::reset()
 {
 	this->interrupts = 0;
 	this->milliSeconds = 0;
-	this->timerCounter = Timer::getTimerCounter(Timer::getInstance());
-	this->timeProportion = Timer::getTargetTimePerInterruptInMS(Timer::getInstance()) / (float)this->timerCounter;
+	this->timerCounter = Timer::getTimerCounter();
+	this->timeProportion = Timer::getTargetTimePerInterruptInMS() / (float)this->timerCounter;
 	this->previousTimerCounter = this->timerCounter;
 }
 
@@ -67,7 +67,7 @@ void Stopwatch::update()
 
 float Stopwatch::lap()
 {
-	Timer::disable(Timer::getInstance());
+	Timer::disable();
 
 	uint16 currentTimerCounter = Timer::getCurrentTimerCounter();
 
@@ -102,7 +102,7 @@ float Stopwatch::lap()
 
 	this->milliSeconds = __F_ROUND(this->milliSeconds + elapsedTime);
 
-	Timer::enable(Timer::getInstance());
+	Timer::enable();
 
 	return elapsedTime;
 }
