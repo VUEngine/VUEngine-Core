@@ -9,6 +9,9 @@ Node when `ELECTRON_RUN_AS_NODE=1` is set.
 
 ## Using it
 
+In VUEngine Studio, pick it in the settings under **Build › Virtual C: Transpiler** (`build.virtualC.transpiler`):
+**Legacy** (the default) or **New (experimental)**. Do a clean build after switching.
+
 The makefiles pick the transpiler with one variable (see `../make/makefile-transpiler`):
 
 ```sh
