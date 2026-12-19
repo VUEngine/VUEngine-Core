@@ -1,8 +1,8 @@
 // Resolves which components (engine, platforms, plugins, game) a component can see, following
 // the PLUGINS lists of their config.make files transitively.
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { host } from "./host.ts";
+import * as path from "./paths.ts";
 import type { ComponentRoot } from "./classes.ts";
 
 export interface BuildPaths {
@@ -35,7 +35,7 @@ export function componentHome(name: string, paths: BuildPaths): string {
 	for(const folder of [paths.platformsFolder, paths.pluginsFolder, paths.userPluginsFolder]) {
 		const candidate = path.join(folder, name);
 
-		if(fs.existsSync(candidate)) {
+		if(host().exists(candidate)) {
 			return candidate;
 		}
 	}
@@ -49,7 +49,7 @@ export function readPluginList(home: string): string[] {
 	let text: string;
 
 	try {
-		text = fs.readFileSync(file, "utf8");
+		text = host().readText(file);
 	}
 	catch {
 		return [];

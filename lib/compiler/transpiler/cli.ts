@@ -1,0 +1,213 @@
+// Virtual C transpiler command line, shared by the Node (vc.ts) and QuickJS (vc-quickjs.ts) entry points.
+//
+//   header --input <file.h> --output <out.h> --deps <out.d> <component options>
+//   source --input <file.c> --output <out.c> <component options>
+//   setup  --home <dir> --name <XSetupClasses> --output <file.c> --objects <dir> --hierarchy <file>
+//
+// Component options:
+//   --component <NAME> --home <MY_HOME> [--plugin <name>]...
+//   --engine <dir> --platforms <dir> --plugins <dir> --user-plugins <dir>
+//   --game-home <dir> --game-name <name> --working <dir>
+
+import { ClassIndex, ClassTable, type ComponentRoot } from "./classes.ts";
+import { type BuildPaths, transpiledHeaderPath, visibleComponents } from "./components.ts";
+import { Diagnostics, FatalError } from "./diagnostics.ts";
+import { transpileHeader } from "./header.ts";
+import { host } from "./host.ts";
+import * as path from "./paths.ts";
+import { writeIfChanged, writeSetup } from "./setup.ts";
+import { transpileSource } from "./source.ts";
+
+interface Args {
+	command: string;
+	values: Map<string, string[]>;
+}
+
+function parseArgs(argv: string[]): Args {
+	const [command = "", ...rest] = argv;
+	const values = new Map<string, string[]>();
+
+	for(let i = 0; i < rest.length; i++) {
+		const key = rest[i];
+
+		if(!key.startsWith("--")) {
+			throw new Error(`unexpected argument "${key}"`);
+		}
+
+		const value = rest[i + 1];
+
+		if(value === undefined) {
+			throw new Error(`missing value for ${key}`);
+		}
+
+		values.set(key.slice(2), [...(values.get(key.slice(2)) ?? []), value]);
+		i++;
+	}
+
+	return { command, values };
+}
+
+function get(args: Args, key: string): string {
+	const v = args.values.get(key);
+
+	if(!v || v.length === 0) {
+		throw new Error(`missing --${key}`);
+	}
+
+	return v[v.length - 1];
+}
+
+function list(args: Args, key: string): string[] {
+	return (args.values.get(key) ?? []).flatMap((v) => v.split(/\s+/)).filter((v) => v.length > 0);
+}
+
+function buildPaths(args: Args): BuildPaths {
+	return {
+		engineHome: get(args, "engine"),
+		platformsFolder: get(args, "platforms"),
+		pluginsFolder: get(args, "plugins"),
+		userPluginsFolder: get(args, "user-plugins"),
+		gameHome: get(args, "game-home"),
+		gameName: get(args, "game-name"),
+		workingFolder: get(args, "working"),
+	};
+}
+
+function classTable(args: Args, diags: Diagnostics): { table: ClassTable; roots: ComponentRoot[]; paths: BuildPaths } {
+	const paths = buildPaths(args);
+
+	// Classes are visible game-wide: the engine uses the platform's classes without listing it as
+	// a plugin, and a game's extensions apply to engine classes.
+	const roots = visibleComponents(get(args, "component"), get(args, "home"), list(args, "plugin"), paths);
+
+	for(const root of visibleComponents(paths.gameName, paths.gameHome, [], paths)) {
+		if(!roots.some((r) => path.resolve(r.home) === path.resolve(root.home))) {
+			roots.push(root);
+		}
+	}
+	return { table: new ClassTable(ClassIndex.build(roots), diags), roots, paths };
+}
+
+function writeOutput(file: string, content: string): void {
+	host().makeDirs(path.dirname(file));
+	host().writeText(file, content);
+}
+
+function runHeader(args: Args, diags: Diagnostics): void {
+	const input = get(args, "input");
+	const output = get(args, "output");
+	const { table, roots, paths } = classTable(args, diags);
+	const result = transpileHeader(input, table, diags);
+
+	if(diags.hasErrors) {
+		host().remove(output);
+		return;
+	}
+
+	writeOutput(output, result.output);
+
+	// Make the transpiled header depend on its ancestors' headers (original and transpiled)
+	const depsFile = args.values.has("deps") ? get(args, "deps") : null;
+	const own = result.classes.find((c) => c.name !== "Object") ?? null;
+
+	if(depsFile && own) {
+		const deps: string[] = [];
+
+		for(const ancestor of table.chain(table.get(own.name) ?? own).slice(1)) {
+			const entry = table.entry(ancestor.name);
+			const root = entry ? roots.find((r) => r.name === entry.component.name) : undefined;
+
+			if(entry && root) {
+				deps.push(entry.file, transpiledHeaderPath(entry.file, root, paths));
+			}
+		}
+
+		// MSYS make reads this file: Windows paths are written the MSYS way ("/c/...")
+		const rule = `${path.forMake(output)}: \\\n${deps.map((d) => ` ${path.forMake(d)} \\\n`).join("")} ${path.forMake(input)}\n`;
+		writeIfChanged(depsFile, rule);
+	}
+
+	for(const cls of result.classes) {
+		host().print(cls.modifiers.has("extension") ? `Preprocessed extension for: ${cls.name}` : `Preprocessed class: ${cls.name}`);
+	}
+}
+
+function runSource(args: Args, diags: Diagnostics): void {
+	const input = get(args, "input");
+	const output = get(args, "output");
+	const { table } = classTable(args, diags);
+	const result = transpileSource(input, table, diags);
+
+	if(diags.hasErrors) {
+		host().remove(output);
+		return;
+	}
+
+	writeOutput(output, result.output);
+	host().print(result.className ? `Compiling class: ${result.className}` : `Compiling file: ${path.basename(input)}`);
+}
+
+function runSetup(args: Args, diags: Diagnostics): void {
+	writeSetup({
+		home: get(args, "home"),
+		name: get(args, "name"),
+		output: get(args, "output"),
+		objectsFolder: get(args, "objects"),
+		hierarchyFile: get(args, "hierarchy"),
+	}, diags);
+
+	host().print(`Setting up plugin: ${get(args, "name")}`);
+}
+
+export function main(argv: string[]): number {
+	const diags = new Diagnostics();
+	let args: Args;
+
+	try {
+		args = parseArgs(argv);
+	}
+	catch(e) {
+		host().printError(`vc: ${(e as Error).message}`);
+		return 2;
+	}
+
+	try {
+		switch(args.command) {
+			case "header":
+				runHeader(args, diags);
+				break;
+
+			case "source":
+				runSource(args, diags);
+				break;
+
+			case "setup":
+				runSetup(args, diags);
+				break;
+
+			default:
+				host().printError(`vc: unknown command "${args.command}" (expected header, source or setup)`);
+				return 2;
+		}
+	}
+	catch(e) {
+		if(!(e instanceof FatalError)) {
+			host().printError(`vc: ${(e as Error).stack ?? e}`);
+			return 3;
+		}
+	}
+
+	// Other headers are parsed to know their classes, but their warnings are reported once, when they
+	// are transpiled themselves, not by every file that reads them. Errors are always shown.
+	if(args.values.has("input")) {
+		const input = path.resolve(get(args, "input"));
+		diags.list = diags.list.filter((d) => d.severity === "error" || path.resolve(d.file) === input);
+	}
+
+	if(diags.list.length > 0) {
+		host().printError(diags.format());
+	}
+
+	return diags.hasErrors ? 1 : 0;
+}
+

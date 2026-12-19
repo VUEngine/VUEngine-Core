@@ -2,8 +2,8 @@
 // component declares, the game-wide setupClasses() that calls all of them, and the
 // component's classesHierarchy.txt (which the makefiles use as a "preprocessed" stamp).
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { host } from "./host.ts";
+import * as path from "./paths.ts";
 import { isExtension, isStaticClass, listFiles, parseFile } from "./classes.ts";
 import type { Diagnostics } from "./diagnostics.ts";
 
@@ -23,7 +23,7 @@ export function writeSetup(options: SetupOptions, diags: Diagnostics): void {
 	const hierarchy: string[] = [];
 
 	for(const header of headers) {
-		const text = fs.readFileSync(header, "utf8");
+		const text = host().readText(header);
 
 		if(!/\bclass\b/.test(text)) {
 			continue;
@@ -63,7 +63,7 @@ function writeFinalSetup(objectsFolder: string): void {
 	const functions: string[] = [];
 
 	for(const file of listFiles(objectsFolder, "SetupClasses.c")) {
-		const m = /void\s+(\w*SetupClasses)\s*\(/.exec(fs.readFileSync(file, "utf8"));
+		const m = /void\s+(\w*SetupClasses)\s*\(/.exec(host().readText(file));
 
 		if(m) {
 			functions.push(m[1]);
@@ -88,7 +88,7 @@ function writeFinalSetup(objectsFolder: string): void {
 
 export function writeIfChanged(file: string, content: string): void {
 	try {
-		if(fs.readFileSync(file, "utf8") === content) {
+		if(host().readText(file) === content) {
 			return;
 		}
 	}
@@ -96,6 +96,6 @@ export function writeIfChanged(file: string, content: string): void {
 		// Doesn't exist yet
 	}
 
-	fs.mkdirSync(path.dirname(file), { recursive: true });
-	fs.writeFileSync(file, content);
+	host().makeDirs(path.dirname(file));
+	host().writeText(file, content);
 }

@@ -1,20 +1,30 @@
 # Virtual C transpiler selection
 #
-# Set VUENGINE_NODE to a Node.js >= 22.18 executable, or to VUEngine Studio's own executable
-# (Electron, which runs as Node thanks to ELECTRON_RUN_AS_NODE), to transpile Virtual C with
-# lib/compiler/transpiler/vc.ts. Leave it empty to use the legacy shell scripts in
-# lib/compiler/preprocessor.
+# The transpiler in lib/compiler/transpiler runs on QuickJS or on Node.js:
 #
-# Switching between the two requires a clean build (BUILD_ALL=1 and an empty build/working).
+#   VUENGINE_QUICKJS  a QuickJS executable (qjs, which VUEngine Studio ships for every platform);
+#                     it runs the JavaScript build in lib/compiler/transpiler/dist
+#   VUENGINE_NODE     a Node.js >= 22.18 executable, or VUEngine Studio's own executable (Electron,
+#                     which runs as Node thanks to ELECTRON_RUN_AS_NODE); it runs the TypeScript
+#                     sources directly, for working on the transpiler
+#
+# VUENGINE_QUICKJS wins if both are set. Leave both empty to use the legacy shell scripts in
+# lib/compiler/preprocessor. Switching requires a clean build (BUILD_ALL=1 and an empty build/working).
 
+VUENGINE_QUICKJS ?=
 VUENGINE_NODE ?=
 
-ifneq ($(strip $(VUENGINE_NODE)),)
+ifneq ($(strip $(VUENGINE_QUICKJS)),)
+VC = "$(VUENGINE_QUICKJS)" $(ENGINE_HOME)/lib/compiler/transpiler/dist/vc.mjs
+else ifneq ($(strip $(VUENGINE_NODE)),)
 VC = ELECTRON_RUN_AS_NODE=1 "$(VUENGINE_NODE)" $(ENGINE_HOME)/lib/compiler/transpiler/vc.ts
+else
+VC =
+endif
+
+ifneq ($(VC),)
 VC_COMPONENT_ARGS =																															\
 	--component $(NAME) --home $(MY_HOME) --engine $(ENGINE_HOME) --platforms $(PLATFORMS_FOLDER) --plugins $(PLUGINS_FOLDER)				\
 	--user-plugins $(USER_PLUGINS_FOLDER) --game-home $(GAME_HOME) --game-name $(GAME_NAME) --working $(WORKING_FOLDER)						\
 	$(foreach PLUGIN,$(PLUGINS),--plugin $(PLUGIN))
-else
-VC =
 endif

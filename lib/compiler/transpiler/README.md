@@ -3,31 +3,59 @@
 Turns VUEngine's Virtual C into the C (plus the macros in `source/Object.h`) that GCC compiles. It
 replaces the shell and awk scripts in `../preprocessor`.
 
-It is TypeScript with no dependencies and no build step. Node strips the types when it loads the
-files, so it needs Node >= 22.18. VUEngine Studio's own executable (Electron 42, Node 24) runs it as
-Node when `ELECTRON_RUN_AS_NODE=1` is set.
+It is written in TypeScript with no dependencies, and runs on either of two JavaScript runtimes:
+
+- **QuickJS** (`qjs`), which VUEngine Studio ships for Linux, Windows (MSYS and WSL) and macOS. Builds use
+  it. It can't read TypeScript, so it runs the plain JavaScript modules in `dist/`, generated from the
+  `.ts` files by `build.ts` and committed. It starts in a few milliseconds, which matters because the
+  makefiles run the transpiler once per file.
+- **Node.js** >= 22.18, which runs the `.ts` files directly (Node strips the types), for working on the
+  transpiler and for the tests. VUEngine Studio's own executable (Electron 42, Node 24) works too, with
+  `ELECTRON_RUN_AS_NODE=1`.
+
+Both produce byte-identical output. On Formula-V, transpiling the 183 core files one by one takes about
+9 s with QuickJS and 28 s with Electron as Node, and a full build takes 58 s against 1 min 26 s (the shell
+scripts: 1 min 48 s), all on Linux.
 
 ## Using it
 
 In VUEngine Studio, pick it in the settings under **Build › Virtual C: Transpiler** (`build.virtualC.transpiler`):
 **Legacy** (the default) or **New (experimental)**. Do a clean build after switching.
 
-The makefiles pick the transpiler with one variable (see `../make/makefile-transpiler`):
+The makefiles pick the transpiler with two variables (see `../make/makefile-transpiler`):
 
 ```sh
-make ... -e VUENGINE_NODE=/opt/VUEngine/vuengine-studio   # this transpiler
-make ...                                                   # legacy shell scripts
+make ... -e VUENGINE_QUICKJS=<path to qjs>                # this transpiler on QuickJS (what Studio does)
+make ... -e VUENGINE_NODE=<path to node>                  # this transpiler on Node, from the .ts files
+make ...                                                  # legacy shell scripts
 ```
 
-Do a clean build (`BUILD_ALL=1` and an empty `build/working`) when switching between the two.
+Do a clean build (`BUILD_ALL=1` and an empty `build/working`) when switching between them.
 
-Commands, if you want to run it by hand:
+Commands, if you want to run it by hand (`qjs dist/vc.mjs ...` or `node vc.ts ...`; see `cli.ts`):
 
 ```sh
-vc.ts header --input Foo.h --output out/Foo.h --deps out/Foo.d <component options>
-vc.ts source --input Foo.c --output out/Foo.c <component options>
-vc.ts setup  --home <component> --name <X>SetupClasses --output X.c --objects <dir> --hierarchy <file>
+header --input Foo.h --output out/Foo.h --deps out/Foo.d <component options>
+source --input Foo.c --output out/Foo.c <component options>
+setup  --home <component> --name <X>SetupClasses --output X.c --objects <dir> --hierarchy <file>
 ```
+
+## Working on it
+
+After changing any `.ts` file, regenerate `dist/` and run the tests (a test fails if `dist/` is out of date):
+
+```sh
+node build.ts
+VUENGINE_QUICKJS=<path to qjs> node --test test/*.test.ts
+```
+
+(`ELECTRON_RUN_AS_NODE=1 <VUEngine Studio's executable>` can stand in for `node`.) With
+`VUENGINE_QUICKJS` set, the tests also run the QuickJS build and compare its output with Node's.
+
+The transpiler never touches the runtime directly: `host.ts` is the interface (files, folders,
+printing), implemented by `host-node.ts` and `host-quickjs.ts`, and `paths.ts` handles paths, including
+Windows drive letters. The entry points are `vc.ts` (Node) and `vc-quickjs.ts` (QuickJS, built as
+`dist/vc.mjs`); both call `cli.ts`.
 
 Diagnostics are printed as `file:line:col: error|warning: message`, the format GCC and Studio's
 problem matcher use.
@@ -43,6 +71,7 @@ problem matcher use.
 | `definitions.ts` | Method definitions, file-level method prototypes, `class X;` / `friend class X;`. |
 | `translate.ts` | Calls: `X::m(...)`, `Base::...`, `new`, `delete`, `safeCast`, `getInstance`... |
 | `header.ts`, `source.ts`, `setup.ts` | The three commands. |
+| `cli.ts` | Command-line parsing and output files, shared by both runtimes. |
 
 Unlike the shell scripts, it doesn't depend on processing order, shared dictionaries or lock folders.
 Each invocation parses the original headers it needs, so headers and sources can be transpiled in

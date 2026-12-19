@@ -1,19 +1,71 @@
-// Run with: node --test test/   (or ELECTRON_RUN_AS_NODE=1 <VUEngine Studio> --test test/)
+// Run with: node --test test/*.test.ts   (or ELECTRON_RUN_AS_NODE=1 <VUEngine Studio> --test test/*.test.ts)
+// Set VUENGINE_QUICKJS to a qjs executable to also check the QuickJS build in dist/ against Node.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { buildDist } from "../build.ts";
 import { ClassIndex, ClassTable, listFiles } from "../classes.ts";
 import { Diagnostics } from "../diagnostics.ts";
 import { transpileHeader } from "../header.ts";
+import { setHost } from "../host.ts";
+import { nodeHost } from "../host-node.ts";
 import { tokenize } from "../lexer.ts";
+import * as paths from "../paths.ts";
 import { transpileSource } from "../source.ts";
 
+setHost(nodeHost);
+
 const here = path.dirname(fileURLToPath(import.meta.url));
+const transpilerHome = path.resolve(here, "..");
 const engineHome = path.resolve(here, "../../../..");
+
+//——————————————————————————————————————————————————————————————————————————————————————————— runtimes
+
+test("dist/ is up to date with the .ts files (run build.ts)", () => {
+	for(const [name, content] of buildDist()) {
+		const file = path.join(transpilerHome, "dist", name);
+		assert.ok(fs.existsSync(file), `dist/${name} is missing`);
+		assert.equal(fs.readFileSync(file, "utf8"), content, `dist/${name} is out of date`);
+	}
+});
+
+test("paths: POSIX and Windows forms", () => {
+	assert.equal(paths.join("a/b", "../c", "./d.h"), "a/c/d.h");
+	assert.equal(paths.join("/x", "y"), "/x/y");
+	assert.equal(paths.normalize("C:\\Users\\me\\..\\vb\\core"), "C:/Users/vb/core");
+	assert.equal(paths.dirname("C:/vb/core.h"), "C:/vb");
+	assert.equal(paths.dirname("C:/core.h"), "C:/");
+	assert.equal(paths.dirname("/core.h"), "/");
+	assert.equal(paths.dirname("core.h"), ".");
+	assert.equal(paths.basename("C:\\vb\\core\\Object.h"), "Object.h");
+	assert.equal(paths.relative("/vb/core", "/vb/core/source/Object.h"), "source/Object.h");
+	assert.equal(paths.relative("/vb/core/x", "/vb/plugins/y"), "../../plugins/y");
+	assert.equal(paths.relative("C:/vb/core", "C:/vb/core/source/Object.h"), "source/Object.h");
+	assert.ok(paths.isAbsolute("C:/vb") && paths.isAbsolute("c:\\vb") && paths.isAbsolute("/vb") && !paths.isAbsolute("vb/c"));
+	assert.equal(paths.forMake("C:/Users/me/game/build/x.h"), "/c/Users/me/game/build/x.h");
+	assert.equal(paths.forMake("/home/me/x.h"), "/home/me/x.h");
+});
+
+test("QuickJS build (dist/vc.mjs) gives the same output as Node", { skip: !process.env.VUENGINE_QUICKJS && "VUENGINE_QUICKJS not set" }, () => {
+	const qjs = process.env.VUENGINE_QUICKJS!;
+	const out = fs.mkdtempSync(path.join(os.tmpdir(), "vc-qjs-"));
+	const vuengine = path.resolve(engineHome, "..");
+	const args = (output: string): string[] => [
+		"source", "--input", path.join(engineHome, "source/State/StateMachine.c"), "--output", output,
+		"--component", "core", "--home", engineHome, "--engine", engineHome, "--platforms", path.join(vuengine, "platforms"),
+		"--plugins", path.join(vuengine, "plugins"), "--user-plugins", path.join(vuengine, "user"),
+		"--game-home", out, "--game-name", "Test", "--working", path.join(out, "working"),
+	];
+
+	execFileSync(qjs, [path.join(transpilerHome, "dist/vc.mjs"), ...args(path.join(out, "qjs.c"))]);
+	execFileSync(process.execPath, [path.join(transpilerHome, "vc.ts"), ...args(path.join(out, "node.c"))]);
+	assert.equal(fs.readFileSync(path.join(out, "qjs.c"), "utf8"), fs.readFileSync(path.join(out, "node.c"), "utf8"));
+});
 
 // A miniature engine: each test gets its own copy so the parse cache never mixes them up.
 const FIXTURE: Record<string, string> = {

@@ -1,8 +1,8 @@
 // Class declarations ("[modifiers] class Name : Base { ... }"), the index of the classes
 // visible to a component and method resolution across a hierarchy.
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { host } from "./host.ts";
+import * as path from "./paths.ts";
 import { Diagnostics, FatalError } from "./diagnostics.ts";
 import { LexError, tokenize } from "./lexer.ts";
 import { parameterName, scanTopLevel, splitTopLevel, TokenView, type TopLevelInfo } from "./syntax.ts";
@@ -327,7 +327,7 @@ export function parseFile(file: string, diags: Diagnostics): ParsedFile {
 		return cached;
 	}
 
-	const source = fs.readFileSync(file, "utf8");
+	const source = host().readText(file);
 	let tokens;
 
 	try {
@@ -376,7 +376,7 @@ export class ClassIndex {
 
 		for(const root of roots) {
 			for(const file of listFiles(path.join(root.home, "source"), ".h")) {
-				const text = fs.readFileSync(file, "utf8");
+				const text = host().readText(file);
 				CLASS_DECLARATION_PATTERN.lastIndex = 0;
 				let m: RegExpExecArray | null;
 
@@ -402,12 +402,9 @@ export function listFiles(dir: string, extension: string): string[] {
 	const out: string[] = [];
 
 	const walk = (d: string): void => {
-		let entries: fs.Dirent[];
+		const entries = host().listDir(d);
 
-		try {
-			entries = fs.readdirSync(d, { withFileTypes: true });
-		}
-		catch {
+		if(entries === null) {
 			return;
 		}
 
@@ -416,10 +413,10 @@ export function listFiles(dir: string, extension: string): string[] {
 		for(const e of entries) {
 			const full = path.join(d, e.name);
 
-			if(e.isDirectory()) {
+			if(e.isDirectory) {
 				walk(full);
 			}
-			else if(e.isFile() && e.name.endsWith(extension)) {
+			else if(e.isFile && e.name.endsWith(extension)) {
 				out.push(full);
 			}
 		}
