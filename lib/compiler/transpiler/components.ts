@@ -100,10 +100,3 @@ export function visibleComponents(component: string, home: string, directPlugins
 	add("core", paths.engineHome, []);
 	return roots;
 }
-
-// Path of the transpiled copy of an original header, as the makefiles lay them out:
-// <working>/headers/<component name with "//" as "/">/<path relative to the component home>
-export function transpiledHeaderPath(file: string, root: ComponentRoot, paths: BuildPaths): string {
-	const relative = path.relative(root.home, file);
-	return path.join(paths.workingFolder, "headers", root.name.replace(/\/\//g, "/"), relative);
-}

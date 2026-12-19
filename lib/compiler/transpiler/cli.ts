@@ -10,7 +10,7 @@
 //   --game-home <dir> --game-name <name> --working <dir>
 
 import { ClassIndex, ClassTable, type ComponentRoot } from "./classes.ts";
-import { type BuildPaths, transpiledHeaderPath, visibleComponents } from "./components.ts";
+import { type BuildPaths, visibleComponents } from "./components.ts";
 import { Diagnostics, FatalError } from "./diagnostics.ts";
 import { transpileHeader } from "./header.ts";
 import { host } from "./host.ts";
@@ -88,6 +88,15 @@ function classTable(args: Args, diags: Diagnostics): { table: ClassTable; roots:
 	return { table: new ClassTable(ClassIndex.build(roots), diags), roots, paths };
 }
 
+function sameContent(file: string, content: string): boolean {
+	try {
+		return host().readText(file) === content;
+	}
+	catch {
+		return false;
+	}
+}
+
 function writeOutput(file: string, content: string): void {
 	host().makeDirs(path.dirname(file));
 	host().writeText(file, content);
@@ -96,7 +105,7 @@ function writeOutput(file: string, content: string): void {
 function runHeader(args: Args, diags: Diagnostics): void {
 	const input = get(args, "input");
 	const output = get(args, "output");
-	const { table, roots, paths } = classTable(args, diags);
+	const { table } = classTable(args, diags);
 	const result = transpileHeader(input, table, diags);
 
 	if(diags.hasErrors) {
@@ -104,9 +113,20 @@ function runHeader(args: Args, diags: Diagnostics): void {
 		return;
 	}
 
-	writeOutput(output, result.output);
+	// Only rewrite the transpiled header when its content changes. A new timestamp would make make
+	// recompile every source and asset that includes it, which is most of a game for an engine header
+	// that was saved without changes. The cost: make runs this again on later builds (it's cheap) until
+	// the content does change.
+	const changed = !sameContent(output, result.output);
 
-	// Make the transpiled header depend on its ancestors' headers (original and transpiled)
+	if(changed) {
+		writeOutput(output, result.output);
+	}
+
+	// Make the transpiled header depend on the original headers it was computed from: its ancestors'
+	// and their extensions. Not on the ancestors' transpiled headers, as the shell scripts did: the
+	// transpiler never reads them, and since parallel builds don't transpile a base class before its
+	// subclasses, a subclass's output could end up older than its base's and be redone on every build.
 	const depsFile = args.values.has("deps") ? get(args, "deps") : null;
 	const own = result.classes.find((c) => c.name !== "Object") ?? null;
 
@@ -115,10 +135,13 @@ function runHeader(args: Args, diags: Diagnostics): void {
 
 		for(const ancestor of table.chain(table.get(own.name) ?? own).slice(1)) {
 			const entry = table.entry(ancestor.name);
-			const root = entry ? roots.find((r) => r.name === entry.component.name) : undefined;
 
-			if(entry && root) {
-				deps.push(entry.file, transpiledHeaderPath(entry.file, root, paths));
+			if(entry) {
+				deps.push(entry.file);
+			}
+
+			for(const extension of table.extensionsOf(ancestor.name)) {
+				deps.push(extension.file);
 			}
 		}
 
@@ -128,7 +151,8 @@ function runHeader(args: Args, diags: Diagnostics): void {
 	}
 
 	for(const cls of result.classes) {
-		host().print(cls.modifiers.has("extension") ? `Preprocessed extension for: ${cls.name}` : `Preprocessed class: ${cls.name}`);
+		const what = cls.modifiers.has("extension") ? `Preprocessed extension for: ${cls.name}` : `Preprocessed class: ${cls.name}`;
+		host().print(changed ? what : `${what} (unchanged)`);
 	}
 }
 
