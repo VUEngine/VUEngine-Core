@@ -11,8 +11,8 @@ HEADERS_DIRS_CLEAN = $(shell echo $(HEADERS_DIRS) | sed -e 's@'"$(MY_HOME)"/'@@g
 HEADERS = $(foreach DIR,$(HEADERS_DIRS),$(wildcard $(DIR)/*.h))
 
 # Makes a list of the header files that will have to be created.
-WORKING_FOLDER_CLEAR := $(GAME_HOME)/$(shell echo $(WORKING_FOLDER) | sed -e 's@'"$(GAME_HOME)"/'@@g')
-H_FILES_TEMP := $(shell echo $(HEADERS) | sed -e 's@'"$(WORKING_FOLDER)"/'@@g' -e 's@'"$(MY_HOME)"/'@@g')
+WORKING_FOLDER_CLEAR := $(GAME_HOME)/$(subst $(GAME_HOME)/,,$(WORKING_FOLDER))
+H_FILES_TEMP := $(subst $(MY_HOME)/,,$(subst $(WORKING_FOLDER)/,,$(HEADERS)))
 H_FILES = $(addprefix $(WORKING_FOLDER_CLEAR)/headers/$(NAME)/, $(H_FILES_TEMP:.h=.h))
 
 D_FILES = $(shell if [ -d $(WORKING_FOLDER)/classes/dependencies/$(NAME) ]; then find $(WORKING_FOLDER)/classes/dependencies/$(NAME) -name "*.d"; fi; )
@@ -22,7 +22,7 @@ SETUP_CLASSES = $(BASENAME)SetupClasses
 SETUP_CLASSES_SOURCE = $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$(SETUP_CLASSES)
 
 preprocess: phony $(SETUP_CLASSES_SOURCE).c
-	@$(shell echo "$(D_FILES)" > $(WORKING_FOLDER)/classes/dependencies/$(BASENAME).dependencies.txt )
+	@$(file >$(WORKING_FOLDER)/classes/dependencies/$(BASENAME).dependencies.txt,$(D_FILES))
 
 PLUGINS_ARGUMENT=$(addprefix -l , $(PLUGINS:.=.))
 

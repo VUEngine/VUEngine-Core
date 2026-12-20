@@ -7,7 +7,7 @@ MAKE_JOBS = 4
 TYPE = release
 
 # Overrides file
-CONFIG_MAKE_FILE := $(shell if [ -f $(MY_HOME)/config.make ]; then echo $(MY_HOME)/config.make; fi;)
+CONFIG_MAKE_FILE := $(wildcard $(MY_HOME)/config.make)
 
 # Override plugins when not game
 ifeq ($(NAME), $(GAME_NAME))
@@ -29,7 +29,7 @@ else
 endif
 
 # Clean plugin name by stripping out everything up to (and including) the last slash
-BASENAME := $(shell echo $(NAME) | sed -e "s@.*/@@")
+BASENAME := $(notdir $(NAME))
 
 # Default clean type
 CLEAN_TYPE = all
@@ -91,8 +91,8 @@ ifneq ($(CLEAN_TYPE), all)
 endif
 
 # Configuration files
-CONFIG_FILE := 			$(shell if [ -f $(MY_HOME)/headers/Config.h ]; then echo $(MY_HOME)/headers/Config.h; fi;)
-DEBUG_CONFIG_FILE := 	$(shell if [ -f $(MY_HOME)/headers/DebugConfig.h ]; then echo $(MY_HOME)/headers/DebugConfig.h; fi;)
+CONFIG_FILE := 			$(wildcard $(MY_HOME)/headers/Config.h)
+DEBUG_CONFIG_FILE := 	$(wildcard $(MY_HOME)/headers/DebugConfig.h)
 
 # File that holds the classes hierarchy
 CLASSES_HIERARCHY_FILE = $(WORKING_FOLDER)/classes/hierarchies/$(NAME)/classesHierarchy.txt
@@ -115,17 +115,13 @@ preprocessClasses: dirs objectsFiles $(PREPROCESS_ENGINE) preprocessPlugins prin
 
 printClassPreprocessingInfo:
 	@echo
-	@$(shell echo $(NAME) >> $(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt)
-	@$(shell echo $(NAME) >> $(WORKING_FOLDER)/traces/$(BUILD_MODE)/compiledComponents.txt)
-	@$(shell sort -u $(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt > $(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt.tmp)
-	@$(shell sort -u $(WORKING_FOLDER)/traces/$(BUILD_MODE)/compiledComponents.txt > $(WORKING_FOLDER)/traces/$(BUILD_MODE)/compiledComponents.txt.tmp)
-	@$(eval PREPROCESSED_COMPONENTS=$(shell wc -l < $(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt))
-	@$(eval COMPILED_COMPONENTS=$(shell wc -l < $(WORKING_FOLDER)/traces/$(BUILD_MODE)/compiledComponents.txt))
+	@$(file >>$(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt,$(NAME))
+	@$(file >>$(WORKING_FOLDER)/traces/$(BUILD_MODE)/compiledComponents.txt,$(NAME))
 	@echo "Preprocessing $(BASENAME)"
 
 ENGINE_CLASSES_HIERARCHY_FILE = $(WORKING_FOLDER)/classes/hierarchies/$(ENGINE_NAME)/classesHierarchy.txt
-ENGINE_CLASSES_HIERARCHY_FILE_EXISTS = $(shell [ -e $(ENGINE_CLASSES_HIERARCHY_FILE) ] && echo 1 || echo 0 )
-CLASSES_HIERARCHY_FILE_EXISTS = $(shell [ -e $(CLASSES_HIERARCHY_FILE) ] && echo 1 || echo 0 )
+ENGINE_CLASSES_HIERARCHY_FILE_EXISTS = $(if $(wildcard $(ENGINE_CLASSES_HIERARCHY_FILE)),1,0)
+CLASSES_HIERARCHY_FILE_EXISTS = $(if $(wildcard $(CLASSES_HIERARCHY_FILE)),1,0)
 ENGINE_LIBRARY_FILE= $(GAME_HOME)/build/lib$(ENGINE_NAME).a
 
 # A very ugly hack
@@ -179,7 +175,7 @@ computeComponentsToBuild:
 		$(foreach PLUGIN, $(PLUGINS),							 																					\
 			$(eval CUSTOM_PLUGIN_MAKEFILE=$(PLUGINS_FOLDER)/$(PLUGIN)/makefile)																		\
 			$(MAKE) --no-print-directory computeComponentsToBuild																					\
-				-f $(shell if [ -f $(CUSTOM_PLUGIN_MAKEFILE) ]; then echo $(CUSTOM_PLUGIN_MAKEFILE); else echo $(PLUGIN_MAKEFILE); fi; )			\
+				-f $(if $(wildcard $(CUSTOM_PLUGIN_MAKEFILE)),$(CUSTOM_PLUGIN_MAKEFILE),$(PLUGIN_MAKEFILE))			\
 				-e GAME_HOME=$(GAME_HOME)																											\
 				-e GAME_CONFIG_MAKE_FILE=$(GAME_CONFIG_MAKE_FILE) 																					\
 				-e NAME=$(PLUGIN)																													\
@@ -189,12 +185,12 @@ computeComponentsToBuild:
 
 preprocessPlugins:
 	@-$(foreach PLUGIN, $(PLUGINS),							 																						\
-		$(eval PLUGIN_FILE=$(GAME_HOME)/build/lib$(shell echo $(PLUGIN) | sed -e "s@.*/@@"))														\
+		$(eval PLUGIN_FILE=$(GAME_HOME)/build/lib$(notdir $(PLUGIN)))														\
 		if [ ! -f $(PLUGIN_FILE).a ]; then 																											\
 			if ! grep -s -q $(PLUGIN) $(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt; then 										\
 				$(eval CUSTOM_PLUGIN_MAKEFILE=$(PLUGINS_FOLDER)/$(PLUGIN)/makefile)																	\
 				$(MAKE) --no-print-directory preprocessClasses																						\
-					-f $(shell if [ -f $(CUSTOM_PLUGIN_MAKEFILE) ]; then echo $(CUSTOM_PLUGIN_MAKEFILE); else echo $(PLUGIN_MAKEFILE); fi; )		\
+					-f $(if $(wildcard $(CUSTOM_PLUGIN_MAKEFILE)),$(CUSTOM_PLUGIN_MAKEFILE),$(PLUGIN_MAKEFILE))		\
 					-e GAME_NAME=$(GAME_NAME)																										\
 					-e GAME_HOME=$(GAME_HOME)																										\
 					-e GAME_CONFIG_MAKE_FILE=$(GAME_CONFIG_MAKE_FILE) 																				\
@@ -204,7 +200,7 @@ preprocessPlugins:
 			fi;																																		\
 		else																																		\
 			if ! grep -s -q $(PLUGIN) $(WORKING_FOLDER)/traces/$(BUILD_MODE)/preprocessedComponents.txt; then 										\
-				$(eval PLUGIN_CLEAN_NAME=$(shell echo $(PLUGIN) | sed -e "s@.*/@@"))																\
+				$(eval PLUGIN_CLEAN_NAME=$(notdir $(PLUGIN)))																\
 				echo "Preprocessing (skip) $(PLUGIN_CLEAN_NAME)";																					\
 			fi;																																		\
 		fi;																																			\
@@ -265,11 +261,11 @@ engine:
 plugins:
 	@-$(foreach PLUGIN, $(PLUGINS),	 																												\
 		$(eval CUSTOM_PLUGIN_MAKEFILE=$(PLUGINS_FOLDER)/$(PLUGIN)/makefile)																			\
-		$(eval PLUGIN_FILE=$(GAME_HOME)/build/lib$(shell echo $(PLUGIN) | sed -e "s@.*/@@"))														\
+		$(eval PLUGIN_FILE=$(GAME_HOME)/build/lib$(notdir $(PLUGIN)))														\
 		if [ ! -f $(PLUGIN_FILE).a ]; then 																											\
 			$(MAKE) --no-print-directory	 																										\
 				$(PLUGIN_FILE).a 																													\
-				-f $(shell if [ -f $(CUSTOM_PLUGIN_MAKEFILE) ]; then echo $(CUSTOM_PLUGIN_MAKEFILE); else echo $(PLUGIN_MAKEFILE); fi; )			\
+				-f $(if $(wildcard $(CUSTOM_PLUGIN_MAKEFILE)),$(CUSTOM_PLUGIN_MAKEFILE),$(PLUGIN_MAKEFILE))			\
 				-e NAME=$(PLUGIN)																													\
 				-e GAME_NAME=$(GAME_NAME)																											\
 				-e GAME_HOME=$(GAME_HOME)																											\
@@ -280,7 +276,7 @@ plugins:
 				-e MAKE_JOBS=$(MAKE_JOBS);																											\
 		else																																		\
 			if ! grep -s -q $(PLUGIN) $(WORKING_FOLDER)/traces/$(BUILD_MODE)/compiledComponents.txt; then 										\
-				$(eval PLUGIN_CLEAN_NAME=$(shell echo $(PLUGIN) | sed -e "s@.*/@@"))																\
+				$(eval PLUGIN_CLEAN_NAME=$(notdir $(PLUGIN)))																\
 				echo "Building (skip) $(PLUGIN_CLEAN_NAME)";																						\
 			fi;																																		\
 		fi;																																			\
@@ -304,7 +300,7 @@ DIRS_HELPER_FILE = $(WORKING_FOLDER)/traces/$(BUILD_MODE)/$(BUILD_MODE)/.tmp.txt
 
 # Which directories contain source files
 # Create necessary directories
-DIRS_EXIST=$(shell [ -e $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME) ] && echo 1 || echo 0 )
+DIRS_EXIST=$(if $(wildcard $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)),1,0)
 DIRS_HELPER_FILE_IS_TOO_OLD=$(shell test `find $(DIRS_HELPER_FILE) -mmin +1 2>>/dev/null` && echo 1 || echo 0 )
 
 ifeq ($(DIRS_HELPER_FILE_IS_TOO_OLD), 1)
@@ -347,12 +343,9 @@ dirs:
 	@xargs mkdir -p < $(DIRS_HELPER_FILE)
 
 objectsFiles:
-	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSETS_OBJECTS.txt, $(ASSETS_OBJECTS_TEMP))
-	$(shell sed -i -e 's@'"$(MY_HOME)"/'@@g' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSETS_OBJECTS.txt)
-	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/C_OBJECTS.txt, $(C_OBJECTS_TEMP))
-	$(shell sed -i -e 's@'"$(MY_HOME)"/'@@g' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/C_OBJECTS.txt)
-	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSEMBLY_OBJECTS.txt, $(ASSEMBLY_OBJECTS_TEMP))
-	$(shell sed -i -e 's@'"$(MY_HOME)"/'@@g' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSEMBLY_OBJECTS.txt)
+	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSETS_OBJECTS.txt, $(subst $(MY_HOME)/,,$(ASSETS_OBJECTS_TEMP)))
+	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/C_OBJECTS.txt, $(subst $(MY_HOME)/,,$(C_OBJECTS_TEMP)))
+	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSEMBLY_OBJECTS.txt, $(subst $(MY_HOME)/,,$(ASSEMBLY_OBJECTS_TEMP)))
 
 .PHONY: phony
 phony:

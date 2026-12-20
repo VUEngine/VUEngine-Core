@@ -11,7 +11,7 @@ override MY_HOME := $(shell pwd)
 override GAME_HOME = $(MY_HOME)
 
 # Project name
-override GAME_NAME := $(shell basename $(MY_HOME))
+override GAME_NAME := $(notdir $(MY_HOME))
 
 # Game name
 override NAME = $(GAME_NAME)
@@ -85,7 +85,7 @@ printComponentsToBuildInformation:
 
 printBuildingInfo:
 	@echo ""
-	@$(shell echo $(NAME) >> $(WORKING_FOLDER)/traces/$(BUILD_MODE)/builtComponents.txt)
+	@$(file >>$(WORKING_FOLDER)/traces/$(BUILD_MODE)/builtComponents.txt,$(NAME))
 #	@$(eval BUILT_COMPONENTS=$(shell wc -l < $(WORKING_FOLDER)/traces/$(BUILD_MODE)/builtComponents.txt))
 	@echo "Building $(BASENAME)"
 #	@echo "($(BUILT_COMPONENTS)/$(COMPONENTS)) Building $(BASENAME)"
@@ -120,7 +120,7 @@ $(TARGET).vb: compile $(TARGET).elf
 	@du -h $(BUILD_DIR)/*.vb
 	@echo
 
-$(TARGET).elf: $(VUENGINE) $(foreach PLUGIN, $(PLUGINS), $(shell echo $(PLUGIN) | sed -e "s@.*/@@" | sed -e "s@^@$(BUILD_DIR)/lib@").a) $(SETUP_CLASSES_OBJECT).o $(FINAL_SETUP_CLASSES_OBJECT).o
+$(TARGET).elf: $(VUENGINE) $(foreach PLUGIN, $(PLUGINS), $(BUILD_DIR)/lib$(notdir $(PLUGIN)).a) $(SETUP_CLASSES_OBJECT).o $(FINAL_SETUP_CLASSES_OBJECT).o
 	@echo
 	@echo Linking game library
 	@$(AR) rcs $(BUILD_DIR)/lib$(GAME_NAME).a $(WORKING_FOLDER)/objects/$(BUILD_MODE)/hashes/$(NAME)/*.o $(WORKING_FOLDER)/assets/$(NAME)/hashes/*.o $(FINAL_SETUP_CLASSES_OBJECT).o
@@ -136,7 +136,7 @@ $(TARGET).elf: $(VUENGINE) $(foreach PLUGIN, $(PLUGINS), $(shell echo $(PLUGIN) 
 		$(foreach LIB,$(PLUGINS_PATH),-L$(LIB)) \
 		-Wl,--start-group \
 			$(VUENGINE) \
-			$(foreach PLUGIN,$(PLUGINS),-l$(shell echo $(PLUGIN) | sed -e "s@.*/@@")) \
+			$(foreach PLUGIN,$(PLUGINS),-l$(notdir $(PLUGIN))) \
 			-lm \
 			-lc \
 			-lgcc \

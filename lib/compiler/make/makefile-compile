@@ -1,5 +1,5 @@
 # Clean plugin name by stripping out everything up to (and including) the last slash
-BASENAME := $(shell echo $(NAME) | sed -e "s@.*/@@")
+BASENAME := $(notdir $(NAME))
 
 # Engine name
 override ENGINE_NAME = core
@@ -120,30 +120,23 @@ endif
 INCLUDE_PATHS = $(shell find $(WORKING_FOLDER)/headers/$(GAME_NAME) -type d -print)
 INCLUDE_PATHS := $(INCLUDE_PATHS) $(shell find $(WORKING_FOLDER)/headers -path $(WORKING_FOLDER)/headers/$(GAME_NAME) -prune -o -type d -print)
 
-PLUGINS_CLEAN := $(shell echo $(PLUGINS) | sed -r "s@(platforms//|user//|vuengine//)@/@g")
+PLUGINS_CLEAN := $(subst vuengine//,/,$(subst user//,/,$(subst platforms//,/,$(PLUGINS))))
 
-# Obligatory headers
-ESSENTIAL_HEADERS := 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CONFIG_FILE); fi;) 												\
-						$(shell if [ ! -z $(DEBUG_CONFIG_FILE) ]; then echo -include $(DEBUG_CONFIG_FILE); fi;) 									\
-						-include $(WORKING_FOLDER)/headers/$(ENGINE_NAME)/headers/LibVUEngine.h 													\
-						$(foreach PLATFORM, $(PLUGINS_CLEAN), $(shell if [ -f $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h ]; then				\
-							echo -include $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h; fi; ))													\
-						$(foreach PLUGIN, $(PLUGINS_CLEAN), $(shell if [ -f $(PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h ]; then					\
-							echo -include $(PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h; fi; ))														\
-						$(foreach PLUGIN, $(PLUGINS_CLEAN), $(shell if [ -f $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h ]; then 				\
-							echo -include $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h; fi; ))													\
-						$(shell if [ -f $(MY_HOME)/headers/Config.h ]; then echo -include $(MY_HOME)/headers/Config.h; fi;)							\
+# Obligatory headers. Make's own functions, not $(shell): on Windows every shell started costs.
+CONFIG_INCLUDES := 	$(foreach PLATFORM, $(PLUGINS_CLEAN), $(if $(wildcard $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h),-include $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h)) \
+						$(foreach PLUGIN, $(PLUGINS_CLEAN), $(if $(wildcard $(PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h),-include $(PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h)) \
+						$(foreach PLUGIN, $(PLUGINS_CLEAN), $(if $(wildcard $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h),-include $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h)) \
+						$(if $(wildcard $(MY_HOME)/headers/Config.h),-include $(MY_HOME)/headers/Config.h)
 
-ASSETS_ESSENTIAL_HEADERS := 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CONFIG_FILE); fi;) 											\
-						$(shell if [ ! -z $(DEBUG_CONFIG_FILE) ]; then echo -include $(DEBUG_CONFIG_FILE); fi;) 									\
-						-include $(WORKING_FOLDER)/headers/$(ENGINE_NAME)/headers/MinimalLib.h 														\
-						$(foreach PLATFORM, $(PLUGINS_CLEAN), $(shell if [ -f $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h ]; then				\
-							echo -include $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h; fi; ))													\
-						$(foreach PLUGIN, $(PLUGINS_CLEAN), $(shell if [ -f $(PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h ]; then					\
-							echo -include $(PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h; fi; ))														\
-						$(foreach PLUGIN, $(PLUGINS_CLEAN), $(shell if [ -f $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h ]; then 				\
-							echo -include $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h; fi; ))													\
-						$(shell if [ -f $(MY_HOME)/headers/Config.h ]; then echo -include $(MY_HOME)/headers/Config.h; fi;)							\
+ESSENTIAL_HEADERS := 	$(if $(CONFIG_FILE),-include $(CONFIG_FILE)) \
+						$(if $(DEBUG_CONFIG_FILE),-include $(DEBUG_CONFIG_FILE)) \
+						-include $(WORKING_FOLDER)/headers/$(ENGINE_NAME)/headers/LibVUEngine.h \
+						$(CONFIG_INCLUDES)
+
+ASSETS_ESSENTIAL_HEADERS := 	$(if $(CONFIG_FILE),-include $(CONFIG_FILE)) \
+						$(if $(DEBUG_CONFIG_FILE),-include $(DEBUG_CONFIG_FILE)) \
+						-include $(WORKING_FOLDER)/headers/$(ENGINE_NAME)/headers/MinimalLib.h \
+						$(CONFIG_INCLUDES)
 
 
 # Class setup file
@@ -214,6 +207,11 @@ $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/%.o: $(MY_HOME)/%.c
 	sed -e '/^[ 	\\]*$$/d' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.d
 
 else
+
+# One include folder: the transpiler copies every transpiled header there (the game's win name clashes, as
+# when the game's folders came first). With a folder per component and source folder, GCC searched about
+# 200 folders for each #include: thousands of failed lookups per file, which are slow on Windows.
+INCLUDE_PATHS := $(WORKING_FOLDER)/includes
 
 # The transpiler's recipes start as few processes as possible per file, because MSYS makes each one
 # expensive: GCC, plus the transpiler before it (sources) and after it ("object": the hashed copy of the

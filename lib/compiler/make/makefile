@@ -15,7 +15,7 @@ PLATFORMS_FOLDER = $(PLATFORMS_FOLDER)
 USER_PLUGINS_FOLDER = $(PLUGINS_FOLDER)
 
 # Clean plugin name by stripping out everything up to (and including) the last slash
-CLEAN_NAME := $(shell echo $(NAME) | sed -e "s@.*//@@")
+CLEAN_NAME := $(lastword $(subst //, ,$(NAME)))
 
 # My home
 ifeq ($(NAME), $(ENGINE_NAME))
@@ -49,7 +49,7 @@ printPreBuildingInfo:
 
 printBuildingInfo:
 	@echo ""
-	@$(shell echo $(NAME) >> $(WORKING_FOLDER)/traces/$(BUILD_MODE)/builtComponents.txt)
+	@$(file >>$(WORKING_FOLDER)/traces/$(BUILD_MODE)/builtComponents.txt,$(NAME))
 #	@$(eval BUILT_COMPONENTS=$(shell wc -l < $(WORKING_FOLDER)/traces/$(BUILD_MODE)/builtComponents.txt))
 	@echo "Building $(BASENAME)"
 #	@echo "($(BUILT_COMPONENTS)/$(COMPONENTS)) Building $(BASENAME)"
@@ -64,7 +64,7 @@ $(TARGET).a: $(H_FILES) $(ASSEMBLY_OBJECTS) $(C_OBJECTS) $(SETUP_CLASSES_OBJECT)
 	@echo "Linking $(TARGET_FILE)-$(TYPE)"
 	@$(eval SOURCES_OBJECT_FILES=$(shell ls $(WORKING_FOLDER)/objects/$(BUILD_MODE)/hashes/$(NAME)/*.o 2>/dev/null))
 	@$(eval ASSETS_OBJECT_FILES=$(shell ls $(WORKING_FOLDER)/assets/$(NAME)/hashes/*.o 2>/dev/null))
-	@$(AR) rcsT $@ $(SOURCES_OBJECT_FILES) $(ASSETS_OBJECT_FILES) $(BINARY_ASSETS) $(foreach PLUGIN, $(PLUGINS), $(WORKING_FOLDER)/libraries/$(BUILD_MODE)/lib$(shell echo $(PLUGIN)-$(TYPE) | sed -e "s@.*/@@").a) 
+	@$(AR) rcsT $@ $(SOURCES_OBJECT_FILES) $(ASSETS_OBJECT_FILES) $(BINARY_ASSETS) $(foreach PLUGIN, $(PLUGINS), $(WORKING_FOLDER)/libraries/$(BUILD_MODE)/lib$(notdir $(PLUGIN))-$(TYPE).a) 
 
 $(BUILD_DIR)/$(TARGET_FILE).a: plugins printBuildingInfo compile $(TARGET).a
 	@cp $(TARGET).a $(BUILD_DIR)/$(TARGET_FILE).a

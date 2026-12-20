@@ -126,6 +126,8 @@ function runHeader(args: Args, diags: Diagnostics): void {
 		writeOutput(output, text);
 	}
 
+	updateIncludesFolder(args, input, text);
+
 	// Make the transpiled header depend on the original headers it was computed from: its ancestors'
 	// and their extensions. Not on the ancestors' transpiled headers, as the shell scripts did: the
 	// transpiler never reads them, and since parallel builds don't transpile a base class before its
@@ -178,6 +180,44 @@ function runSource(args: Args, diags: Diagnostics): void {
 
 	writeOutput(output, lineDirective(input) + result.output);
 	host().print(result.className ? `Compiling class: ${result.className}` : `Compiling file: ${path.basename(input)}`);
+}
+
+// Every transpiled header is also copied to one folder, <working>/includes, the only folder GCC searches.
+// With one -I per folder of transpiled headers (about 200 for a game), GCC looked for each #include in
+// folder after folder: some 8,000 failed lookups per compiled source. That's nothing on Linux, but costs
+// most of a compile on Windows, where every lookup is a real file system call.
+//
+// Headers are included by name only, so one folder is enough. When two components have a header with the
+// same name, the game's wins, as it did when the game's folders came first: a component never overwrites a
+// copy that came from the game (the #line on its first line names its origin). The copy is only written when
+// its content changes, so its timestamp doesn't trigger recompiles.
+function updateIncludesFolder(args: Args, input: string, text: string): void {
+	const file = path.join(get(args, "working"), "includes", path.basename(input));
+	let existing: string | null = null;
+
+	try {
+		existing = host().readText(file);
+	}
+	catch {
+		// Not there yet
+	}
+
+	if(existing === text) {
+		return;
+	}
+
+	const gameHome = path.resolve(get(args, "game-home")) + "/";
+	const isGame = path.resolve(input).startsWith(gameHome);
+
+	if(!isGame && existing !== null) {
+		const origin = /^#line 1 "([^"]*)"/.exec(existing)?.[1] ?? "";
+
+		if(origin.startsWith(gameHome)) {
+			return;
+		}
+	}
+
+	writeOutput(file, text);
 }
 
 // Transpiled files start with "#line 1" naming the original file (line numbers already match): GCC then
