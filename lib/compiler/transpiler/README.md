@@ -32,12 +32,21 @@ make ...                                                  # legacy shell scripts
 
 Do a clean build (`BUILD_ALL=1` and an empty `build/working`) when switching between them.
 
+With the transpiler, the makefiles (`../make/makefile-compile`) also compile differently, to start as few
+programs per file as possible (MSYS on Windows makes each one expensive): an asset is GCC plus one
+`object` command, a source is `source`, GCC and `object`. `object` copies the object to its short hashed
+name in `hashes/` (the same SHA-1 names as the legacy recipe, which keep Windows' path limits away from the
+libraries) and fixes GCC's dependency file. Transpiled headers and sources start with a `#line` directive
+naming the original file, so GCC's errors and warnings, and the debug information, point at the original
+files and lines without any post-processing (the legacy recipe piped GCC through `processGCCOutput.sh`).
+
 Commands, if you want to run it by hand (`qjs dist/vc.mjs ...` or `node vc.ts ...`; see `cli.ts`):
 
 ```sh
 header --input Foo.h --output out/Foo.h --deps out/Foo.d <component options>
 source --input Foo.c --output out/Foo.c <component options>
 setup  --home <component> --name <X>SetupClasses --output X.c --objects <dir> --hierarchy <file>
+object --object <file.o> --root <game home> --hashes <dir> --deps-in <file.dd> --deps-out <file.d> [--drop <file>]
 ```
 
 ## Working on it

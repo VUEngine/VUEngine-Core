@@ -5,13 +5,13 @@ override ENGINE_NAME = core
 override ENGINE_HOME = $(ENGINE_FOLDER)
 
 # My home
-override MY_HOME = $(shell pwd)
+override MY_HOME := $(shell pwd)
 
 # Where the game lives
 override GAME_HOME = $(MY_HOME)
 
 # Project name
-override GAME_NAME = $(shell basename $(MY_HOME))
+override GAME_NAME := $(shell basename $(MY_HOME))
 
 # Game name
 override NAME = $(GAME_NAME)
@@ -34,7 +34,7 @@ ifeq ($(PAD_ROM), 1)
 endif
 
 # linker script
-LINKER_SCRIPT = $(shell pwd)/lib/compiler/linker/vb_$(TYPE).ld
+LINKER_SCRIPT := $(shell pwd)/lib/compiler/linker/vb_$(TYPE).ld
 
 # the target file
 TARGET_FILE = output

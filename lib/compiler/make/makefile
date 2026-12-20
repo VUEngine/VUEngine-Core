@@ -15,7 +15,7 @@ PLATFORMS_FOLDER = $(PLATFORMS_FOLDER)
 USER_PLUGINS_FOLDER = $(PLUGINS_FOLDER)
 
 # Clean plugin name by stripping out everything up to (and including) the last slash
-CLEAN_NAME = $(shell echo $(NAME) | sed -e "s@.*//@@")
+CLEAN_NAME := $(shell echo $(NAME) | sed -e "s@.*//@@")
 
 # My home
 ifeq ($(NAME), $(ENGINE_NAME))

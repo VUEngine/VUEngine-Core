@@ -14,6 +14,7 @@ import { Diagnostics } from "../diagnostics.ts";
 import { transpileHeader } from "../header.ts";
 import { setHost } from "../host.ts";
 import { nodeHost } from "../host-node.ts";
+import { sha1 } from "../sha1.ts";
 import { tokenize } from "../lexer.ts";
 import * as paths from "../paths.ts";
 import { transpileSource } from "../source.ts";
@@ -149,6 +150,50 @@ function header(name: string, extra: Record<string, string> = {}): { out: string
 function messages(diags: Diagnostics): string[] {
 	return diags.list.map((d) => `${d.severity}: ${d.message}`);
 }
+
+test("sha1: test vectors, and the same names as shasum", () => {
+	assert.equal(sha1(""), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
+	assert.equal(sha1("abc"), "a9993e364706816aba3e25717850c26c9cd0d89d");
+	assert.equal(sha1("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"), "84983e441c3bd26ebaae4aa1f95129e5e54670f1");
+	assert.equal(sha1("a".repeat(1000)), "291e9a6c66994949b57ba5e650361e98fc36b1ba");
+	assert.equal(sha1("ü—\n"), execFileSync("sh", ["-c", "printf 'ü—\\n' | shasum"]).toString().split(" ")[0], "non-ASCII (UTF-8)");
+
+	const objectPath = "/build/working/objects/release/vuengine//other/I18n/source/I18n.o";
+	const shasum = execFileSync("sh", ["-c", `echo ${objectPath} | shasum`]).toString().split(" ")[0];
+	assert.equal(sha1(objectPath + "\n"), shasum);
+});
+
+test("cli: object copies to the hashed name and fixes the dependency file", () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vc-object-"));
+	const object = path.join(dir, "build/working/objects/release/Game/source/Foo.o");
+	const transpiled = object.replace(/\.o$/, ".c");
+	fs.mkdirSync(path.dirname(object), { recursive: true });
+	fs.writeFileSync(object, Buffer.from([0, 1, 2, 255, 13, 10]));
+	fs.writeFileSync(object.replace(/\.o$/, ".dd"), `Foo.o: ${transpiled} \\\n /x/Foo.h \\\n /x/Bar.h\n`);
+
+	const run = (...args: string[]): void => {
+		execFileSync(process.execPath, [path.join(transpilerHome, "vc.ts"), "object", ...args]);
+	};
+	run("--object", object, "--root", dir, "--hashes", path.join(dir, "hashes"),
+		"--deps-in", object.replace(/\.o$/, ".dd"), "--deps-out", object.replace(/\.o$/, ".d"), "--drop", transpiled);
+
+	const hashed = path.join(dir, "hashes", `${sha1("/build/working/objects/release/Game/source/Foo.o\n")}.o`);
+	assert.deepEqual([...fs.readFileSync(hashed)], [0, 1, 2, 255, 13, 10], "binary copy");
+	assert.equal(fs.readFileSync(object.replace(/\.o$/, ".d"), "utf8"), `${path.dirname(object)}/Foo.o:  \\\n /x/Foo.h \\\n /x/Bar.h\n`);
+	assert.ok(!fs.existsSync(object.replace(/\.o$/, ".dd")));
+});
+
+test("cli: transpiled files start with a #line naming the original file", () => {
+	const { dir } = setup({ "Test.c": SQUARE_C });
+	const out = path.join(dir, "out.c");
+	const vuengine = path.resolve(engineHome, "..");
+	execFileSync(process.execPath, [path.join(transpilerHome, "vc.ts"), "source", "--input", path.join(dir, "source", "Test.c"), "--output", out,
+		"--component", "core", "--home", dir, "--engine", dir, "--platforms", path.join(vuengine, "platforms"), "--plugins", path.join(vuengine, "plugins"),
+		"--user-plugins", path.join(vuengine, "user"), "--game-home", dir, "--game-name", "Test", "--working", path.join(dir, "working")]);
+	const text = fs.readFileSync(out, "utf8");
+	assert.equal(text.split("\n")[0], `#line 1 "${path.join(dir, "source", "Test.c")}"`);
+	assert.equal(text.split("\n").length, SQUARE_C.split("\n").length + 1, "one line added, which #line accounts for");
+});
 
 test("class index: the cache gives the same index, notices edits and survives corruption", () => {
 	const { dir } = setup();

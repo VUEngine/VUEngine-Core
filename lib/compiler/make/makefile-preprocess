@@ -5,14 +5,14 @@ override ENGINE_NAME = core
 override ENGINE_HOME = $(ENGINE_FOLDER)
 
 # List of header files.
-HEADERS_DIRS = $(shell find $(MY_HOME)/source -type d -print)
+HEADERS_DIRS := $(shell find $(MY_HOME)/source -type d -print)
 HEADERS_DIRS := $(HEADERS_DIRS) $(shell find $(MY_HOME)/headers -type d -print)
 HEADERS_DIRS_CLEAN = $(shell echo $(HEADERS_DIRS) | sed -e 's@'"$(MY_HOME)"/'@@g')
 HEADERS = $(foreach DIR,$(HEADERS_DIRS),$(wildcard $(DIR)/*.h))
 
 # Makes a list of the header files that will have to be created.
-WORKING_FOLDER_CLEAR = $(GAME_HOME)/$(shell echo $(WORKING_FOLDER) | sed -e 's@'"$(GAME_HOME)"/'@@g')
-H_FILES_TEMP = $(shell echo $(HEADERS) | sed -e 's@'"$(WORKING_FOLDER)"/'@@g' -e 's@'"$(MY_HOME)"/'@@g')
+WORKING_FOLDER_CLEAR := $(GAME_HOME)/$(shell echo $(WORKING_FOLDER) | sed -e 's@'"$(GAME_HOME)"/'@@g')
+H_FILES_TEMP := $(shell echo $(HEADERS) | sed -e 's@'"$(WORKING_FOLDER)"/'@@g' -e 's@'"$(MY_HOME)"/'@@g')
 H_FILES = $(addprefix $(WORKING_FOLDER_CLEAR)/headers/$(NAME)/, $(H_FILES_TEMP:.h=.h))
 
 D_FILES = $(shell if [ -d $(WORKING_FOLDER)/classes/dependencies/$(NAME) ]; then find $(WORKING_FOLDER)/classes/dependencies/$(NAME) -name "*.d"; fi; )

@@ -7,7 +7,7 @@ MAKE_JOBS = 4
 TYPE = release
 
 # Overrides file
-CONFIG_MAKE_FILE = $(shell if [ -f $(MY_HOME)/config.make ]; then echo $(MY_HOME)/config.make; fi;)
+CONFIG_MAKE_FILE := $(shell if [ -f $(MY_HOME)/config.make ]; then echo $(MY_HOME)/config.make; fi;)
 
 # Override plugins when not game
 ifeq ($(NAME), $(GAME_NAME))
@@ -29,7 +29,7 @@ else
 endif
 
 # Clean plugin name by stripping out everything up to (and including) the last slash
-BASENAME = $(shell echo $(NAME) | sed -e "s@.*/@@")
+BASENAME := $(shell echo $(NAME) | sed -e "s@.*/@@")
 
 # Default clean type
 CLEAN_TYPE = all
@@ -54,8 +54,8 @@ PLUGINS_PATH = $(BUILD_DIR)/
 PLUGIN_MAKEFILE=$(ENGINE_HOME)/lib/compiler/make/makefile
 
 # Which directories will contain source files
-ASSETS_DIRS = $(shell find $(MY_HOME)/assets -type d -print)
-SOURCES_DIRS = $(shell find $(MY_HOME)/source -type d -print)
+ASSETS_DIRS := $(shell find $(MY_HOME)/assets -type d -print)
+SOURCES_DIRS := $(shell find $(MY_HOME)/source -type d -print)
 
 # Makes a list of the special assets (.c) files.
 ASSETS_SOURCES = $(foreach DIR,$(ASSETS_DIRS),$(wildcard $(DIR)/*.c))
@@ -91,8 +91,8 @@ ifneq ($(CLEAN_TYPE), all)
 endif
 
 # Configuration files
-CONFIG_FILE = 			$(shell if [ -f $(MY_HOME)/headers/Config.h ]; then echo $(MY_HOME)/headers/Config.h; fi;)
-DEBUG_CONFIG_FILE = 	$(shell if [ -f $(MY_HOME)/headers/DebugConfig.h ]; then echo $(MY_HOME)/headers/DebugConfig.h; fi;)
+CONFIG_FILE := 			$(shell if [ -f $(MY_HOME)/headers/Config.h ]; then echo $(MY_HOME)/headers/Config.h; fi;)
+DEBUG_CONFIG_FILE := 	$(shell if [ -f $(MY_HOME)/headers/DebugConfig.h ]; then echo $(MY_HOME)/headers/DebugConfig.h; fi;)
 
 # File that holds the classes hierarchy
 CLASSES_HIERARCHY_FILE = $(WORKING_FOLDER)/classes/hierarchies/$(NAME)/classesHierarchy.txt

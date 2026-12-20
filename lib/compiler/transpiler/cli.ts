@@ -16,6 +16,7 @@ import { transpileHeader } from "./header.ts";
 import { host } from "./host.ts";
 import * as path from "./paths.ts";
 import { writeIfChanged, writeSetup } from "./setup.ts";
+import { sha1 } from "./sha1.ts";
 import { transpileSource } from "./source.ts";
 
 interface Args {
@@ -118,10 +119,11 @@ function runHeader(args: Args, diags: Diagnostics): void {
 	// recompile every source and asset that includes it, which is most of a game for an engine header
 	// that was saved without changes. The cost: make runs this again on later builds (it's cheap) until
 	// the content does change.
-	const changed = !sameContent(output, result.output);
+	const text = lineDirective(input) + result.output;
+	const changed = !sameContent(output, text);
 
 	if(changed) {
-		writeOutput(output, result.output);
+		writeOutput(output, text);
 	}
 
 	// Make the transpiled header depend on the original headers it was computed from: its ancestors'
@@ -160,6 +162,12 @@ function runHeader(args: Args, diags: Diagnostics): void {
 function runSource(args: Args, diags: Diagnostics): void {
 	const input = get(args, "input");
 	const output = get(args, "output");
+
+	// The object about to be rebuilt: removed first, so that a failed build can't leave the old one behind
+	if(args.values.has("object")) {
+		host().remove(get(args, "object"));
+	}
+
 	const { table } = classTable(args, diags);
 	const result = transpileSource(input, table, diags);
 
@@ -168,8 +176,47 @@ function runSource(args: Args, diags: Diagnostics): void {
 		return;
 	}
 
-	writeOutput(output, result.output);
+	writeOutput(output, lineDirective(input) + result.output);
 	host().print(result.className ? `Compiling class: ${result.className}` : `Compiling file: ${path.basename(input)}`);
+}
+
+// Transpiled files start with "#line 1" naming the original file (line numbers already match): GCC then
+// reports errors, warnings and "included from" lines against the original files, and debug information
+// names them, with no need to map GCC's output afterwards.
+function lineDirective(input: string): string {
+	return `#line 1 "${path.resolve(input).replace(/\\/g, "/").replace(/"/g, "\\\"")}"\n`;
+}
+
+// After GCC compiled an object: copy it to a short name in the hashes folder (the libraries are built from
+// those copies, which keeps Windows' path limits away) and turn GCC's dependency file into the one make reads.
+//
+//   object --object <file.o> --root <game home> --hashes <folder> --deps-in <file.dd> --deps-out <file.d>
+//          [--drop <file>]...
+function runObject(args: Args): void {
+	const object = get(args, "object");
+
+	// The legacy recipe's name: sha1 of "echo <object path without the game home> | shasum"
+	const relative = object.split(get(args, "root")).join("");
+	const hashes = get(args, "hashes");
+	host().makeDirs(hashes);
+	host().copyFile(object, path.join(hashes, `${sha1(relative + "\n")}.o`));
+
+	// GCC names the target after the source's file name: prefix the object's folder (as "sed 1s#^#<dir>#" did),
+	// drop the given files (the transpiled source, which a partial clean deletes) and the lines left empty
+	const depsIn = get(args, "deps-in");
+	const drop = args.values.get("drop") ?? [];
+	const lines = host().readText(depsIn).replace(/\r/g, "").split("\n");
+
+	if(lines.length > 0 && lines[0] !== "") {
+		lines[0] = `${path.dirname(object)}/${lines[0]}`;
+	}
+
+	const kept = lines
+		.map((line) => drop.reduce((l, file) => l.replace(file, ""), line))
+		.filter((line) => !/^[ \t\\]*$/.test(line));
+
+	writeIfChanged(get(args, "deps-out"), kept.join("\n") + "\n");
+	host().remove(depsIn);
 }
 
 function runSetup(args: Args, diags: Diagnostics): void {
@@ -210,8 +257,12 @@ export function main(argv: string[]): number {
 				runSetup(args, diags);
 				break;
 
+			case "object":
+				runObject(args);
+				break;
+
 			default:
-				host().printError(`vc: unknown command "${args.command}" (expected header, source or setup)`);
+				host().printError(`vc: unknown command "${args.command}" (expected header, source, object or setup)`);
 				return 2;
 		}
 	}

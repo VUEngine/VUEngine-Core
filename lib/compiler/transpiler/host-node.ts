@@ -43,6 +43,10 @@ export const nodeHost: Host = {
 		}
 	},
 
+	copyFile(from: string, to: string): void {
+		fs.copyFileSync(from, to);
+	},
+
 	exists(file: string): boolean {
 		return fs.existsSync(file);
 	},

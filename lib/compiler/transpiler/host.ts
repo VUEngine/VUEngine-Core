@@ -16,6 +16,7 @@ export interface Host {
 	makeDirs(dir: string): void;
 	remove(file: string): void; // no error if it doesn't exist
 	rename(from: string, to: string): boolean; // replaces "to" if it exists; false on failure
+	copyFile(from: string, to: string): void; // binary; replaces "to"; throws on failure
 	exists(file: string): boolean;
 	cwd(): string;
 	print(text: string): void; // a line to standard output

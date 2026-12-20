@@ -1,5 +1,5 @@
 # Clean plugin name by stripping out everything up to (and including) the last slash
-BASENAME = $(shell echo $(NAME) | sed -e "s@.*/@@")
+BASENAME := $(shell echo $(NAME) | sed -e "s@.*/@@")
 
 # Engine name
 override ENGINE_NAME = core
@@ -120,10 +120,10 @@ endif
 INCLUDE_PATHS = $(shell find $(WORKING_FOLDER)/headers/$(GAME_NAME) -type d -print)
 INCLUDE_PATHS := $(INCLUDE_PATHS) $(shell find $(WORKING_FOLDER)/headers -path $(WORKING_FOLDER)/headers/$(GAME_NAME) -prune -o -type d -print)
 
-PLUGINS_CLEAN = $(shell echo $(PLUGINS) | sed -r "s@(platforms//|user//|vuengine//)@/@g")
+PLUGINS_CLEAN := $(shell echo $(PLUGINS) | sed -r "s@(platforms//|user//|vuengine//)@/@g")
 
 # Obligatory headers
-ESSENTIAL_HEADERS = 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CONFIG_FILE); fi;) 												\
+ESSENTIAL_HEADERS := 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CONFIG_FILE); fi;) 												\
 						$(shell if [ ! -z $(DEBUG_CONFIG_FILE) ]; then echo -include $(DEBUG_CONFIG_FILE); fi;) 									\
 						-include $(WORKING_FOLDER)/headers/$(ENGINE_NAME)/headers/LibVUEngine.h 													\
 						$(foreach PLATFORM, $(PLUGINS_CLEAN), $(shell if [ -f $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h ]; then				\
@@ -134,7 +134,7 @@ ESSENTIAL_HEADERS = 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CO
 							echo -include $(USER_PLUGINS_FOLDER)/$(PLUGIN)/headers/Config.h; fi; ))													\
 						$(shell if [ -f $(MY_HOME)/headers/Config.h ]; then echo -include $(MY_HOME)/headers/Config.h; fi;)							\
 
-ASSETS_ESSENTIAL_HEADERS = 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CONFIG_FILE); fi;) 											\
+ASSETS_ESSENTIAL_HEADERS := 	$(shell if [ ! -z $(CONFIG_FILE) ]; then echo -include $(CONFIG_FILE); fi;) 											\
 						$(shell if [ ! -z $(DEBUG_CONFIG_FILE) ]; then echo -include $(DEBUG_CONFIG_FILE); fi;) 									\
 						-include $(WORKING_FOLDER)/headers/$(ENGINE_NAME)/headers/MinimalLib.h 														\
 						$(foreach PLATFORM, $(PLUGINS_CLEAN), $(shell if [ -f $(PLATFORMS_FOLDER)/$(PLATFORM)/headers/Config.h ]; then				\
@@ -175,6 +175,11 @@ $(FINAL_SETUP_CLASSES_OBJECT).o: $(FINAL_SETUP_CLASSES_SOURCE).c
         $(foreach MACRO,$(MACROS),-D$(MACRO)) $(C_PARAMS) $< -o $@
 	@sed -e '1s/^\(.*\)$$/$(subst /,\/,$(dir $@))\1/' $*.dd > $*.d
 
+# Virtual C transpiler selection: VC is empty for the legacy shell scripts (see makefile-transpiler)
+include $(ENGINE_HOME)/lib/compiler/make/makefile-transpiler
+
+ifeq ($(VC),)
+
 # Compile asset files
 $(WORKING_FOLDER)/assets/$(NAME)/%.o: $(MY_HOME)/%.c
 	@set -e; \
@@ -189,14 +194,7 @@ $(WORKING_FOLDER)/assets/$(NAME)/%.o: $(MY_HOME)/%.c
 	cp $$OBJECT_FILE $(WORKING_FOLDER)/assets/$(NAME)/hashes/$$HASH_OBJECT.o; \
 	sed -e '1s/^\(.*\)$$/$(subst /,\/,$(dir $@))\1/' $(WORKING_FOLDER)/assets/$(NAME)/$*.dd > $(WORKING_FOLDER)/assets/$(NAME)/$*.d
 
-# Virtual C to C
-include $(ENGINE_HOME)/lib/compiler/make/makefile-transpiler
-
-ifeq ($(VC),)
 TRANSPILE_SOURCE = bash $(ENGINE_HOME)/lib/compiler/preprocessor/processSourceFile.sh -e $(ENGINE_HOME) -i $< -o $$SOURCE_FILE -d -w $(WORKING_FOLDER) -c $(CLASSES_HIERARCHY_FILE)
-else
-TRANSPILE_SOURCE = $(VC) source --input $< --output $$SOURCE_FILE $(VC_COMPONENT_ARGS)
-endif
 
 # Compile source files
 $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/%.o: $(MY_HOME)/%.c
@@ -214,6 +212,32 @@ $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/%.o: $(MY_HOME)/%.c
 	sed -e '1s#^\(.*\)$$#'"$$OBJECT_DIR"'\1#' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd.tmp; \
 	sed -e 's#$$SOURCE_FILE##' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd.tmp > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd; \
 	sed -e '/^[ 	\\]*$$/d' $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.d
+
+else
+
+# The transpiler's recipes start as few processes as possible per file, because MSYS makes each one
+# expensive: GCC, plus the transpiler before it (sources) and after it ("object": the hashed copy of the
+# object and the dependency file). GCC's messages need no mapping: transpiled files start with a #line
+# directive naming the original file.
+
+# Compile asset files
+$(WORKING_FOLDER)/assets/$(NAME)/%.o: $(MY_HOME)/%.c
+	@echo "Compiling asset file: $(patsubst $(MY_HOME)/assets/%,%,$<)" && \
+	$(CC) -c -Wp,-MD,$(WORKING_FOLDER)/assets/$(NAME)/$*.dd $(foreach INC,$(INCLUDE_PATHS),-I$(INC)) \
+		$(foreach MACRO,$(MACROS),-D$(MACRO)) $(C_PARAMS_FOR_ASSETS) -x c $< -o $@ && \
+	$(VC) object --object $@ --root $(GAME_HOME) --hashes $(WORKING_FOLDER)/assets/$(NAME)/hashes \
+		--deps-in $(WORKING_FOLDER)/assets/$(NAME)/$*.dd --deps-out $(WORKING_FOLDER)/assets/$(NAME)/$*.d
+
+# Compile source files: the transpiled source goes next to its object
+$(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/%.o: $(MY_HOME)/%.c
+	@$(VC) source --input $< --output $(@:.o=.c) --object $@ $(VC_COMPONENT_ARGS) && \
+	$(CC) -c -Wp,-MD,$(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd $(foreach INC,$(INCLUDE_PATHS),-I$(INC)) \
+		$(foreach MACRO,$(MACROS),-D$(MACRO)) $(C_PARAMS) $(@:.o=.c) -o $@ && \
+	$(VC) object --object $@ --root $(GAME_HOME) --hashes $(WORKING_FOLDER)/objects/$(BUILD_MODE)/hashes/$(NAME) \
+		--deps-in $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.dd --deps-out $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/$*.d \
+		--drop $(@:.o=.c)
+
+endif
 
 # Compile assembler files
 $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/%.o: $(MY_HOME)/%.s

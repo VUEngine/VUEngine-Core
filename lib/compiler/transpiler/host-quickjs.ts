@@ -97,6 +97,30 @@ export const quickJsHost: Host = {
 		return os.rename(from, to) === 0;
 	},
 
+	copyFile(from: string, to: string): void {
+		const input = std.open(from, "rb");
+
+		if(!input) {
+			throw new Error(`cannot read ${from}`);
+		}
+
+		input.seek(0, std.SEEK_END);
+		const size = Number(input.tell());
+		input.seek(0, std.SEEK_SET);
+		const buffer = new ArrayBuffer(size);
+		const read = input.read(buffer, 0, size);
+		input.close();
+
+		const output = std.open(to, "wb");
+
+		if(!output || read !== size || output.write(buffer, 0, size) !== size) {
+			output?.close();
+			throw new Error(`cannot copy ${from} to ${to}`);
+		}
+
+		output.close();
+	},
+
 	exists(file: string): boolean {
 		return statMode(file) !== null;
 	},
