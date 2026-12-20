@@ -11,6 +11,11 @@ function statMode(file: string): number | null {
 	return err === 0 ? st.mode & os.S_IFMT : null;
 }
 
+function stat(file: string): { mode: number; mtime: number; size: number } | null {
+	const [st, err] = os.stat(file);
+	return err === 0 ? { mode: st.mode & os.S_IFMT, mtime: st.mtime, size: st.size } : null;
+}
+
 export const quickJsHost: Host = {
 	readText(file: string): string {
 		const text = std.loadFile(file);
@@ -48,8 +53,9 @@ export const quickJsHost: Host = {
 				continue;
 			}
 
-			const mode = statMode(`${dir}/${name}`);
-			out.push({ name, isDirectory: mode === os.S_IFDIR, isFile: mode === os.S_IFREG });
+			const st = stat(`${dir}/${name}`);
+			const isFile = st?.mode === os.S_IFREG;
+			out.push({ name, isDirectory: st?.mode === os.S_IFDIR, isFile, mtimeMs: isFile ? st!.mtime : 0, size: isFile ? st!.size : 0 });
 		}
 
 		return out;
@@ -79,6 +85,16 @@ export const quickJsHost: Host = {
 
 	remove(file: string): void {
 		os.remove(file);
+	},
+
+	rename(from: string, to: string): boolean {
+		// Windows' rename() doesn't replace an existing file
+		if(os.rename(from, to) === 0) {
+			return true;
+		}
+
+		os.remove(to);
+		return os.rename(from, to) === 0;
 	},
 
 	exists(file: string): boolean {

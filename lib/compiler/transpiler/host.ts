@@ -5,6 +5,8 @@ export interface DirEntry {
 	name: string;
 	isDirectory: boolean;
 	isFile: boolean;
+	mtimeMs: number; // files only (0 otherwise)
+	size: number; // files only (0 otherwise)
 }
 
 export interface Host {
@@ -13,6 +15,7 @@ export interface Host {
 	listDir(dir: string): DirEntry[] | null; // null if the folder can't be read
 	makeDirs(dir: string): void;
 	remove(file: string): void; // no error if it doesn't exist
+	rename(from: string, to: string): boolean; // replaces "to" if it exists; false on failure
 	exists(file: string): boolean;
 	cwd(): string;
 	print(text: string): void; // a line to standard output

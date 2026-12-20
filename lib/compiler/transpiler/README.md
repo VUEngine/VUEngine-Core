@@ -73,6 +73,12 @@ problem matcher use.
 | `header.ts`, `source.ts`, `setup.ts` | The three commands. |
 | `cli.ts` | Command-line parsing and output files, shared by both runtimes. |
 
+Every run needs to know which header declares which class across all the game's components (225
+headers for Formula-V). `build/working/classes/index-cache.json` records each header's timestamp, size
+and classes, so a run only reads the headers that changed: a header run opens about 9 headers instead
+of 235. That matters on Windows, where every file a new process opens is expensive. Parallel runs
+replace the cache atomically, and a missing or broken cache is rebuilt.
+
 Unlike the shell scripts, it doesn't depend on processing order, shared dictionaries or lock folders.
 Each invocation parses the original headers it needs, so headers and sources can be transpiled in
 parallel, and the class-table files under `build/working/classes` are no longer written. The

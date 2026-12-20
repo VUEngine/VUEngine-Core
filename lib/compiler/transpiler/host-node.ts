@@ -15,7 +15,10 @@ export const nodeHost: Host = {
 
 	listDir(dir: string): DirEntry[] | null {
 		try {
-			return fs.readdirSync(dir, { withFileTypes: true }).map((e) => ({ name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile() }));
+			return fs.readdirSync(dir, { withFileTypes: true }).map((e) => {
+				const st = e.isFile() ? fs.statSync(path.join(dir, e.name)) : null;
+				return { name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile(), mtimeMs: st?.mtimeMs ?? 0, size: st?.size ?? 0 };
+			});
 		}
 		catch {
 			return null;
@@ -28,6 +31,16 @@ export const nodeHost: Host = {
 
 	remove(file: string): void {
 		fs.rmSync(file, { force: true });
+	},
+
+	rename(from: string, to: string): boolean {
+		try {
+			fs.renameSync(from, to);
+			return true;
+		}
+		catch {
+			return false;
+		}
 	},
 
 	exists(file: string): boolean {

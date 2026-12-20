@@ -150,6 +150,33 @@ function messages(diags: Diagnostics): string[] {
 	return diags.list.map((d) => `${d.severity}: ${d.message}`);
 }
 
+test("class index: the cache gives the same index, notices edits and survives corruption", () => {
+	const { dir } = setup();
+	const roots = [{ name: "core", home: dir }];
+	const cacheFile = path.join(dir, "working", "index-cache.json");
+	const summary = (index: ClassIndex): string => JSON.stringify([...index.primary.keys()].sort()) + JSON.stringify([...index.extensions.keys()].sort());
+
+	const fresh = summary(ClassIndex.build(roots));
+	assert.equal(summary(ClassIndex.build(roots, cacheFile)), fresh, "first run (writes the cache)");
+	assert.ok(fs.existsSync(cacheFile));
+	assert.equal(summary(ClassIndex.build(roots, cacheFile)), fresh, "second run (reads the cache)");
+
+	// An edited header (different size) is scanned again
+	fs.appendFileSync(path.join(dir, "source", "Math2.h"), "\nclass Extra : Object\n{\n}\n");
+	assert.ok(ClassIndex.build(roots, cacheFile).primary.has("Extra"));
+
+	// A new header is found, a removed one forgotten
+	fs.writeFileSync(path.join(dir, "source", "Late.h"), "class Late : Object\n{\n\tvoid constructor();\n}\n");
+	fs.rmSync(path.join(dir, "source", "Registry.h"));
+	const updated = ClassIndex.build(roots, cacheFile);
+	assert.ok(updated.primary.has("Late") && !updated.primary.has("Registry"));
+
+	// A broken cache is ignored and rewritten
+	fs.writeFileSync(cacheFile, "{ not json");
+	assert.equal(summary(ClassIndex.build(roots, cacheFile)), summary(ClassIndex.build(roots)));
+	assert.doesNotThrow(() => JSON.parse(fs.readFileSync(cacheFile, "utf8")));
+});
+
 //——————————————————————————————————————————————————————————————————————————————————————————— lexer
 
 test("the lexer is lossless on every engine source file", () => {

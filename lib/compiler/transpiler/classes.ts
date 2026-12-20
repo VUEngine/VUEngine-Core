@@ -371,35 +371,93 @@ export class ClassIndex {
 	primary = new Map<string, IndexEntry[]>();
 	extensions = new Map<string, IndexEntry[]>();
 
-	static build(roots: ComponentRoot[]): ClassIndex {
+	// Every transpiler run needs to know which header declares which class, for all the game's components
+	// (hundreds of headers). With a cache file, a run reads only the headers that changed since the cache was
+	// written (by timestamp and size); reading them all is cheap on Linux, but slow on Windows, where every file
+	// a new process opens costs a lot. Runs in parallel may each rewrite the cache: they write a temporary file
+	// and rename it, and an unreadable cache is simply rebuilt.
+	static build(roots: ComponentRoot[], cacheFile: string | null = null): ClassIndex {
 		const index = new ClassIndex();
+		const cache = cacheFile ? loadIndexCache(cacheFile) : {};
+		const fresh: IndexCache = {};
+		let changed = false;
 
 		for(const root of roots) {
-			for(const file of listFiles(path.join(root.home, "source"), ".h")) {
-				const text = host().readText(file);
-				CLASS_DECLARATION_PATTERN.lastIndex = 0;
-				let m: RegExpExecArray | null;
+			for(const { file, mtimeMs, size } of listFilesWithStats(path.join(root.home, "source"), ".h")) {
+				let entry = cache[file];
 
-				while((m = CLASS_DECLARATION_PATTERN.exec(text)) !== null) {
-					const isExt = /\bextension\b/.test(m[1]);
+				if(!entry || entry.mtimeMs !== mtimeMs || entry.size !== size) {
+					entry = { mtimeMs, size, classes: scanClassDeclarations(host().readText(file)) };
+					changed = true;
+				}
+
+				fresh[file] = entry;
+
+				for(const [className, isExt] of entry.classes) {
 					const map = isExt ? index.extensions : index.primary;
-					const entries = map.get(m[2]) ?? [];
+					const entries = map.get(className) ?? [];
 
 					if(!entries.some((e) => e.file === file)) {
-						entries.push({ className: m[2], file, component: root, isExtension: isExt });
+						entries.push({ className, file, component: root, isExtension: isExt });
 					}
 
-					map.set(m[2], entries);
+					map.set(className, entries);
 				}
 			}
+		}
+
+		if(cacheFile && (changed || Object.keys(cache).length !== Object.keys(fresh).length)) {
+			saveIndexCache(cacheFile, fresh);
 		}
 
 		return index;
 	}
 }
 
-export function listFiles(dir: string, extension: string): string[] {
-	const out: string[] = [];
+// file -> timestamp, size and the classes it declares ([name, isExtension])
+type IndexCache = Record<string, { mtimeMs: number; size: number; classes: Array<[string, boolean]> }>;
+
+const INDEX_CACHE_VERSION = 1;
+
+function scanClassDeclarations(text: string): Array<[string, boolean]> {
+	const out: Array<[string, boolean]> = [];
+	CLASS_DECLARATION_PATTERN.lastIndex = 0;
+	let m: RegExpExecArray | null;
+
+	while((m = CLASS_DECLARATION_PATTERN.exec(text)) !== null) {
+		out.push([m[2], /\bextension\b/.test(m[1])]);
+	}
+
+	return out;
+}
+
+function loadIndexCache(file: string): IndexCache {
+	try {
+		const data = JSON.parse(host().readText(file));
+		return data && data.version === INDEX_CACHE_VERSION && typeof data.files === "object" ? data.files : {};
+	}
+	catch {
+		return {};
+	}
+}
+
+function saveIndexCache(file: string, files: IndexCache): void {
+	try {
+		const temporary = `${file}.${Date.now()}.${Math.floor(Math.random() * 1e9)}.tmp`;
+		host().makeDirs(path.dirname(file));
+		host().writeText(temporary, JSON.stringify({ version: INDEX_CACHE_VERSION, files }));
+
+		if(!host().rename(temporary, file)) {
+			host().remove(temporary);
+		}
+	}
+	catch {
+		// The cache is only an optimization
+	}
+}
+
+export function listFilesWithStats(dir: string, extension: string): Array<{ file: string; mtimeMs: number; size: number }> {
+	const out: Array<{ file: string; mtimeMs: number; size: number }> = [];
 
 	const walk = (d: string): void => {
 		const entries = host().listDir(d);
@@ -417,13 +475,17 @@ export function listFiles(dir: string, extension: string): string[] {
 				walk(full);
 			}
 			else if(e.isFile && e.name.endsWith(extension)) {
-				out.push(full);
+				out.push({ file: full, mtimeMs: e.mtimeMs, size: e.size });
 			}
 		}
 	};
 
 	walk(dir);
 	return out;
+}
+
+export function listFiles(dir: string, extension: string): string[] {
+	return listFilesWithStats(dir, extension).map((f) => f.file);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————
