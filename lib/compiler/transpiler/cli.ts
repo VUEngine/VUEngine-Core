@@ -9,7 +9,7 @@
 //   --engine <dir> --platforms <dir> --plugins <dir> --user-plugins <dir>
 //   --game-home <dir> --game-name <name> --working <dir>
 
-import { ClassIndex, ClassTable, type ComponentRoot } from "./classes.ts";
+import { ClassIndex, ClassTable, type ComponentRoot, listFilesWithStats } from "./classes.ts";
 import { type BuildPaths, visibleComponents } from "./components.ts";
 import { Diagnostics, FatalError } from "./diagnostics.ts";
 import { transpileHeader } from "./header.ts";
@@ -126,7 +126,6 @@ function runHeader(args: Args, diags: Diagnostics): void {
 		writeOutput(output, text);
 	}
 
-	updateIncludesFolder(args, input, text);
 
 	// Make the transpiled header depend on the original headers it was computed from: its ancestors'
 	// and their extensions. Not on the ancestors' transpiled headers, as the shell scripts did: the
@@ -182,42 +181,55 @@ function runSource(args: Args, diags: Diagnostics): void {
 	host().print(result.className ? `Compiling class: ${result.className}` : `Compiling file: ${path.basename(input)}`);
 }
 
-// Every transpiled header is also copied to one folder, <working>/includes, the only folder GCC searches.
-// With one -I per folder of transpiled headers (about 200 for a game), GCC looked for each #include in
-// folder after folder: some 8,000 failed lookups per compiled source. That's nothing on Linux, but costs
-// most of a compile on Windows, where every lookup is a real file system call.
+// The folder GCC searches: <working>/includes, with a copy of every transpiled header. With one -I per
+// folder of transpiled headers (about 200 for a game), GCC looked for each #include in folder after folder:
+// some 8,000 failed lookups per compiled source, nothing on Linux but most of a compile on Windows.
 //
-// Headers are included by name only, so one folder is enough. When two components have a header with the
-// same name, the game's wins, as it did when the game's folders came first: a component never overwrites a
-// copy that came from the game (the #line on its first line names its origin). The copy is only written when
-// its content changes, so its timestamp doesn't trigger recompiles.
-function updateIncludesFolder(args: Args, input: string, text: string): void {
-	const file = path.join(get(args, "working"), "includes", path.basename(input));
-	let existing: string | null = null;
+// Run once per build, after every component's headers are transpiled: it doesn't depend on which header
+// rules ran (with incremental builds, most don't). Headers are included by name only, so one folder is
+// enough; when components have headers with the same name, the game's wins (as when the game's folders came
+// first), otherwise the first in path order. A copy is only written when its content differs, so its timestamp
+// doesn't trigger recompiles; copies of vanished headers are removed.
+//
+//   includes --working <working folder> --game-name <game>
+function runIncludes(args: Args): void {
+	const working = get(args, "working");
+	const headers = path.join(working, "headers");
+	const gamePrefix = path.join(headers, get(args, "game-name")) + "/";
+	const folder = path.join(working, "includes");
+	const winners = new Map<string, { file: string }>();
 
-	try {
-		existing = host().readText(file);
-	}
-	catch {
-		// Not there yet
-	}
+	for(const header of listFilesWithStats(headers, ".h")) {
+		const name = path.basename(header.file);
+		const current = winners.get(name);
+		const isGame = header.file.startsWith(gamePrefix);
 
-	if(existing === text) {
-		return;
-	}
-
-	const gameHome = path.resolve(get(args, "game-home")) + "/";
-	const isGame = path.resolve(input).startsWith(gameHome);
-
-	if(!isGame && existing !== null) {
-		const origin = /^#line 1 "([^"]*)"/.exec(existing)?.[1] ?? "";
-
-		if(origin.startsWith(gameHome)) {
-			return;
+		if(!current || (isGame && !current.file.startsWith(gamePrefix))) {
+			winners.set(name, header);
 		}
 	}
 
-	writeOutput(file, text);
+	host().makeDirs(folder);
+	const existing = new Map(listFilesWithStats(folder, ".h").map((f) => [path.basename(f.file), f]));
+	let copied = 0;
+
+	for(const [name, winner] of winners) {
+		const copy = existing.get(name);
+		const text = host().readText(winner.file);
+
+		if(!copy || host().readText(copy.file) !== text) {
+			writeOutput(path.join(folder, name), text);
+			copied++;
+		}
+	}
+
+	for(const [name, copy] of existing) {
+		if(!winners.has(name)) {
+			host().remove(copy.file);
+		}
+	}
+
+	host().print(`Include folder: ${winners.size} headers${copied > 0 ? `, ${copied} updated` : ""}`);
 }
 
 // Transpiled files start with "#line 1" naming the original file (line numbers already match): GCC then
@@ -301,8 +313,12 @@ export function main(argv: string[]): number {
 				runObject(args);
 				break;
 
+			case "includes":
+				runIncludes(args);
+				break;
+
 			default:
-				host().printError(`vc: unknown command "${args.command}" (expected header, source, object or setup)`);
+				host().printError(`vc: unknown command "${args.command}" (expected header, source, object, includes or setup)`);
 				return 2;
 		}
 	}
