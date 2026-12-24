@@ -209,19 +209,19 @@ void Box::print(int32 x __attribute__((unused)), int32 y __attribute__((unused))
 	RightBox rightBox = this->rightBox;
 
 	Printer::text("X:             " , x, y, NULL);
-	Printer::int32(__METERS_TO_PIXELS(rightBox.x0 + this->transformation->position.x), x + 2, y, NULL);
+	Printer::int32(__METERS_TO_PIXELS(rightBox.x0 + this->position.x), x + 2, y, NULL);
 	Printer::text("-" , x + 6, y, NULL);
-	Printer::int32(__METERS_TO_PIXELS(rightBox.x1 + this->transformation->position.x), x + 8, y++, NULL);
+	Printer::int32(__METERS_TO_PIXELS(rightBox.x1 + this->position.x), x + 8, y++, NULL);
 
 	Printer::text("Y:             " , x, y, NULL);
-	Printer::int32(__METERS_TO_PIXELS(rightBox.y0 + this->transformation->position.y), x + 2, y, NULL);
+	Printer::int32(__METERS_TO_PIXELS(rightBox.y0 + this->position.y), x + 2, y, NULL);
 	Printer::text("-" , x + 6, y, NULL);
-	Printer::int32(__METERS_TO_PIXELS(rightBox.y1 + this->transformation->position.y), x + 8, y++, NULL);
+	Printer::int32(__METERS_TO_PIXELS(rightBox.y1 + this->position.y), x + 8, y++, NULL);
 
 	Printer::text("Z:             " , x, y, NULL);
-	Printer::int32(__METERS_TO_PIXELS(rightBox.z0 + this->transformation->position.z), x + 2, y, NULL);
+	Printer::int32(__METERS_TO_PIXELS(rightBox.z0 + this->position.z), x + 2, y, NULL);
 	Printer::text("-" , x + 6, y, NULL);
-	Printer::int32(__METERS_TO_PIXELS(rightBox.z1 + this->transformation->position.z), x + 8, y++, NULL);
+	Printer::int32(__METERS_TO_PIXELS(rightBox.z1 + this->position.z), x + 8, y++, NULL);
 #endif
 }
 
@@ -507,9 +507,8 @@ void Box::computeRightBox()
 		}
 	}
 
-	Vector3D displacement = Vector3D::getFromPixelVector(((ColliderSpec*)this->componentSpec)->displacement);
-
-	// Box's center if placed on P(0, 0, 0)
+	// Box's extents around its center. The spec's displacement must not be added here: the collider's position
+	// already includes it (see ColliderManager::update), and the collision tests use position + rightBox
 	this->rightBox.x1 = surroundingBoxSize.x >> 1;
 	this->rightBox.y1 = surroundingBoxSize.y >> 1;
 	this->rightBox.z1 = surroundingBoxSize.z >> 1;
@@ -518,14 +517,6 @@ void Box::computeRightBox()
 	this->rightBox.y0 = -this->rightBox.y1;
 	this->rightBox.z0 = -this->rightBox.z1;
 
-	this->rightBox.x0 += displacement.x;
-	this->rightBox.y0 += displacement.y;
-	this->rightBox.z0 += displacement.z;
-
-	this->rightBox.x1 += displacement.x;
-	this->rightBox.y1 += displacement.y;
-	this->rightBox.z1 += displacement.z;
-	
 	if(NULL != this->normals)
 	{
 		Box::projectOntoItself(this);
