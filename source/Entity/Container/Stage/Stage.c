@@ -570,6 +570,11 @@ bool Stage::unloadOutOfRangeActors(bool complete __attribute__((unused)))
 
 bool Stage::loadInRangeActors(bool complete)
 {
+	if(NULL == this->stageActorDescriptions || NULL == this->stageActorDescriptions->head)
+	{
+		return false;
+	}
+	
 	bool loadedActors = false;
 	int16 streamingAmplitude = complete ? VirtualList::getCount(this->stageActorDescriptions) : this->streamingAmplitude;
 
