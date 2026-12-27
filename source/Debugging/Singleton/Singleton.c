@@ -148,6 +148,10 @@ const ClassPointer SoundManagerAuthorizedClasses[] =
 	typeofclass(GameState),
 #ifdef __TOOLS
 	typeofclass(SoundTest),
+#endif
+	NULL
+};
+
 const ClassPointer CommunicationsAuthorizedClasses[] =
 {
 	typeofclass(VUEngine),
@@ -159,12 +163,6 @@ const ClassPointer KeypadAuthorizedClasses[] =
 	typeofclass(GameState),
 	typeofclass(Hardware),
 	typeofclass(ToolState),
-	typeofclass(VUEngine),
-	NULL
-};
-
-#endif
-	typeofclass(Timer),
 	typeofclass(VUEngine),
 	NULL
 };
