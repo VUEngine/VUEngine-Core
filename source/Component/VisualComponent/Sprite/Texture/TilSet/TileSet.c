@@ -65,6 +65,8 @@ void TileSet::constructor(const TileSetSpec* tileSetSpec, uint16 offset)
 	this->written = false;
 
 	TileSet::write(this);
+
+	DisplayUnit::colorTileSet(this);
 }
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
@@ -138,6 +140,8 @@ void TileSet::setOffset(uint16 offset)
 		this->written = false;
 		
 		this->offset = offset;
+
+		DisplayUnit::colorTileSet(this);
 
 		TileSet::fireEvent(this, kEventTileSetChangedOffset);
 	}

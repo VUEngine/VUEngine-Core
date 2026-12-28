@@ -22,6 +22,7 @@
 
 class Entity;
 class Sprite;
+class TileSet;
 
 //——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 // CLASS' DATA
@@ -198,6 +199,10 @@ singleton class DisplayUnit : ListenerObject
 
 	/// Retrieve inded of the frame buffers set using during the current game frame 
 	static uint32 getCurrentDrawingFrameBufferSet();
+
+	/// Apply the colors of a tile set's tiles on hardware that supports colors.
+	/// @param tileSet: Tile set whose tiles to color
+	static void colorTileSet(TileSet tileSet);
 }
 
 #endif
