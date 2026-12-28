@@ -67,7 +67,7 @@ BINARY_ASSETS = $(foreach DIR,$(ASSETS_DIRS),$(wildcard $(DIR)/*.mid))
 
 # Makes a list of the binary files that will have to be created.
 BINARY_ASSETS_TEMP = $(addprefix $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/, $(BINARY_ASSETS:.mid=.bin))
-BINARY_ASSETS := $(shell echo $(BINARY_ASSETS_TEMP) | sed -e 's@'"$(MY_HOME)"/'@@g')
+BINARY_ASSETS := $(subst $(MY_HOME)/,,$(BINARY_ASSETS_TEMP))
 
 # Makes a list of the binary files that will have to be created.
 ASSETS_OBJECTS_TEMP = $(addprefix $(WORKING_FOLDER)/assets/$(NAME)/, $(ASSETS_SOURCES:.c=.o))
@@ -316,12 +316,14 @@ else
 endif
 endif
 
-SOURCES_DIRS_CLEAN = $(shell echo $(SOURCES_DIRS_HELPER) | sed -e 's@'"$(MY_HOME)"/'@@g')
-OBJECTS_DIRS = $(shell echo $(SOURCES_DIRS_CLEAN) | tr " " "\n" | sed -e 's@^@'"$(WORKING_FOLDER)"'/objects/'"$(BUILD_MODE)"'/'"$(NAME)"'/@')
-HEADERS_DIRS = $(shell echo $(SOURCES_DIRS_CLEAN) | tr " " "\n" | sed -e 's@^@'"$(WORKING_FOLDER)"'/headers/'"$(NAME)"'/@')
+# Make functions, not $(shell echo ...): the folder lists of a big project exceed the
+# kernel's limit for a single argument (128 KB) when the project lives in a deep folder
+SOURCES_DIRS_CLEAN = $(patsubst $(MY_HOME)/%,%,$(SOURCES_DIRS_HELPER))
+OBJECTS_DIRS = $(addprefix $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/,$(SOURCES_DIRS_CLEAN))
+HEADERS_DIRS = $(addprefix $(WORKING_FOLDER)/headers/$(NAME)/,$(SOURCES_DIRS_CLEAN))
 
-ASSETS_DIRS_CLEAN = $(shell echo $(ASSETS_DIRS_HELPER) | sed -e 's@'"$(MY_HOME)"/'@@g')
-ASSETS_OBJECTS_DIRS = $(shell echo $(ASSETS_DIRS_CLEAN) | tr " " "\n" | sed -e 's@^@'"$(WORKING_FOLDER)"'/assets/'"$(NAME)"'/@')
+ASSETS_DIRS_CLEAN = $(patsubst $(MY_HOME)/%,%,$(ASSETS_DIRS_HELPER))
+ASSETS_OBJECTS_DIRS = $(addprefix $(WORKING_FOLDER)/assets/$(NAME)/,$(ASSETS_DIRS_CLEAN))
 
 dirs:
 	@mkdir -p $(WORKING_FOLDER)/traces/$(BUILD_MODE)/$(BUILD_MODE)
@@ -335,12 +337,8 @@ dirs:
 	@mkdir -p $(WORKING_FOLDER)/headers/$(NAME)/headers
 	@mkdir -p $(WORKING_FOLDER)/assets/$(NAME)/hashes
 	@rm -Rf $(WORKING_FOLDER)/classes/locks
-	@echo "$(OBJECTS_DIRS)" > $(DIRS_HELPER_FILE)
-	@xargs mkdir -p < $(DIRS_HELPER_FILE)
-	@echo "$(ASSETS_OBJECTS_DIRS)" > $(DIRS_HELPER_FILE)
-	@xargs mkdir -p < $(DIRS_HELPER_FILE)
-	@echo "$(HEADERS_DIRS)" > $(DIRS_HELPER_FILE)
-	@xargs mkdir -p < $(DIRS_HELPER_FILE)
+	$(shell mkdir -p $(dir $(DIRS_HELPER_FILE)))$(file > $(DIRS_HELPER_FILE),$(OBJECTS_DIRS) $(ASSETS_OBJECTS_DIRS) $(HEADERS_DIRS))
+	$(if $(strip $(OBJECTS_DIRS) $(ASSETS_OBJECTS_DIRS) $(HEADERS_DIRS)),@xargs mkdir -p < $(DIRS_HELPER_FILE))
 
 objectsFiles:
 	$(file > $(WORKING_FOLDER)/objects/$(BUILD_MODE)/$(NAME)/ASSETS_OBJECTS.txt, $(subst $(MY_HOME)/,,$(ASSETS_OBJECTS_TEMP)))
